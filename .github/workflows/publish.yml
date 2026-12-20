@@ -17,11 +17,11 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Published GitHub tag matching the selected workflow ref
+        description: Release tag (dry run also accepts a draft targeting the selected commit)
         required: true
         type: string
       dry_run:
-        description: Verify files without uploading
+        description: Verify files and report missing settings without uploading
         default: true
         type: boolean
 
@@ -72,7 +72,16 @@ jobs:
         name: Verify GitHub asset and check publication receipt
         env:
           GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: python3 tools/publishing/release.py prepare
+      - name: Check upload token presence without contacting the store
+        if: inputs.dry_run
+        env:
+          CONFIGURED: ${{ (matrix.store == 'curseforge' && secrets.CURSEFORGE_TOKEN != '') || (matrix.store == 'modrinth' && secrets.MODRINTH_TOKEN != '') }}
+        run: |
+          if [[ "$CONFIGURED" != true ]]; then
+            echo "::warning::Set the ${STORE^^}_TOKEN Actions secret before publishing"
+          fi
       - name: Check store credentials
         if: ${{ !inputs.dry_run && steps.release.outputs.already_published != 'true' }}
         env:

@@ -18,7 +18,7 @@ class ReleaseVerificationTest(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
-        self.env = {"GITHUB_REPOSITORY": "owner/repo", "RELEASE_TAG": f"v{VERSION}",
+        self.env = {"GITHUB_REPOSITORY": "owner/repo", "RELEASE_TAG": f"v{VERSION}", "DRY_RUN": "false",
                     "CURSEFORGE_PROJECT_ID": "123", "MODRINTH_PROJECT_ID": "abc456"}
         self.enterContext(patch.dict(os.environ, self.env))
         self.enterContext(patch.object(release, "ROOT", self.root))
@@ -146,6 +146,36 @@ class ReleaseVerificationTest(unittest.TestCase):
             (self.root / files[0]).write_text("altered")
             with self.assertRaisesRegex(ValueError, "changed"):
                 release.github()
+
+    def test_draft_checks_require_exact_commit_and_never_prepare_uploads(self):
+        row = TARGETS["fabric-1.20.1"]
+        jar, sums = self.package(row)
+        os.environ.update(DRY_RUN="true", TARGET=row["id"], STORE="modrinth",
+                          MODRINTH_PROJECT_ID="", GITHUB_SHA="a" * 40)
+        draft = {"tag_name": release.tag(), "id": 123, "draft": True, "prerelease": True,
+                 "target_commitish": os.environ["GITHUB_SHA"],
+                 "assets": [{"id": 1, "name": jar.name}, {"id": 2, "name": "SHA256SUMS.txt"}]}
+
+        def download(repo, asset_id, dest):
+            self.assertEqual(repo, self.env["GITHUB_REPOSITORY"])
+            dest.write_bytes({1: jar.read_bytes(), 2: sums.encode()}[asset_id])
+
+        with patch.object(release, "gh", return_value=json.dumps([draft])) as gh, \
+             patch.object(release, "download_draft_asset", download), patch.object(release, "output"):
+            release.prepare()
+            gh.assert_called_once_with("api", "repos/owner/repo/releases?per_page=100")
+            self.assertFalse((release.DESTINATION / "release.json").exists())
+            self.assertIn(row["apiVersion"], (release.DESTINATION / "changelog.md").read_text())
+            os.environ["GITHUB_SHA"] = "b" * 40
+            with self.assertRaisesRegex(ValueError, "commit SHA"):
+                release.prepare()
+            os.environ["DRY_RUN"] = "false"
+            with self.assertRaisesRegex(ValueError, "MODRINTH_PROJECT_ID"):
+                release.prepare()
+            os.environ["MODRINTH_PROJECT_ID"] = "abc123"
+            gh.return_value = json.dumps(draft)
+            with self.assertRaisesRegex(ValueError, "Publish the matching"):
+                release.prepare()
 
     def test_store_receipts_and_retry(self):
         for row in TARGETS.values():
