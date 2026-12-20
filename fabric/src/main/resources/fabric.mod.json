@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "forgottenisland",
+  "version": "${modVersion}",
+  "name": "Forgotten Island: Wild Companions",
+  "environment": "*",
+  "depends": {
+    "fabricloader": ">=${loaderVersion}",
+    "fabric-api": ">=${apiVersion}",
+    "minecraft": "${minecraft}",
+    "java": ">=17"
+  },
+  "accessWidener": "forgottenisland.accesswidener",
+  "mixins": [
+    "forgottenisland.mixins.json"
+  ],
+  "entrypoints": {
+    "main": [
+      "com.forgottenisland.ForgottenIsland"
+    ],
+    "client": [
+      "com.forgottenisland.client.FabricClient"
+    ]
+  },
+  "authors": [
+    "Forgotten Island mod contributors"
+  ],
+  "license": "LicenseRef-Forgotten-Island",
+  "description": "Thirteen companions, a mountain festival and two cinematic boss adventures.",
+  "contact": {
+    "sources": "https://github.com/ericnograles/forgotten-island-minecraft-mod"
+  }
+}

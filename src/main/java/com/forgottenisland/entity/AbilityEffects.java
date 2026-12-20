@@ -37,7 +37,8 @@ public final class AbilityEffects {
             else if(e instanceof Monster && !c.isAlliedTo(e)) switch(c.species) {
                 case BAKUNAWA, BUNGI, SARIMANOK -> {
                     Vec3 d=e.position().subtract(c.position()).normalize();
-                    e.push(d.x*.9,.25,d.z*.9);e.hurtMarked=true;
+                    e.push(d.x*.9,.25,d.z*.9);e.hurtMarked=true; // @pre26
+                    // @26 e.push(d.x*.9,.25,d.z*.9);e.needsSync=true;
                 }
                 case MANANG -> effect(e,MobEffects.WEAKNESS,120,0);
                 case RAWW, BATIBA -> effect(e,MobEffects.GLOWING,160,0);
@@ -47,7 +48,8 @@ public final class AbilityEffects {
         }
         pulse(c);
     }
-    private static void effect(LivingEntity e,MobEffect effect,int ticks,int amplifier) {
+    private static void effect(LivingEntity e,MobEffect effect,int ticks,int amplifier) { // @120
+    // @neo private static void effect(LivingEntity e,net.minecraft.core.Holder<MobEffect> effect,int ticks,int amplifier) {
         e.addEffect(new MobEffectInstance(effect,ticks,amplifier,false,true,true));
     }
     public static void pulse(IslandCreature c) {
@@ -56,15 +58,18 @@ public final class AbilityEffects {
             case BAKUNAWA -> c.abilityKind()==1?ForgottenIsland.MEMORY_MOTE.get():ParticleTypes.CLOUD;
             case RAWW -> ParticleTypes.CRIT;
             case MANANG -> ParticleTypes.ENCHANT;
-            case SARIMANOK -> new DustParticleOptions(new Vector3f(1,.6f,.15f),1.1f);
+            case SARIMANOK -> new DustParticleOptions(new Vector3f(1,.6f,.15f),1.1f); // @pre26
+            // @26 case SARIMANOK -> new DustParticleOptions(0xff9926,1.1f);
             case DATU -> ParticleTypes.HAPPY_VILLAGER;
             case DUWENDE -> ParticleTypes.HEART;
             case BUNGI -> ParticleTypes.NOTE;
             case BATIBA -> ForgottenIsland.MEMORY_MOTE.get();
             case MERMAHN -> ParticleTypes.BUBBLE_POP;
-            case ZIPPY -> new DustParticleOptions(new Vector3f(.65f,.35f,1),.7f);
+            case ZIPPY -> new DustParticleOptions(new Vector3f(.65f,.35f,1),.7f); // @pre26
+            // @26 case ZIPPY -> new DustParticleOptions(0xa659ff,.7f);
             case TIKBALANG -> ParticleTypes.WAX_OFF;
-            case SARANGAY -> new DustParticleOptions(new Vector3f(.8f,.5f,1),1.1f);
+            case SARANGAY -> new DustParticleOptions(new Vector3f(.8f,.5f,1),1.1f); // @pre26
+            // @26 case SARANGAY -> new DustParticleOptions(0xcc80ff,1.1f);
             case CHEF -> ParticleTypes.SMALL_FLAME;
         };
         double phase=c.tickCount*.15;

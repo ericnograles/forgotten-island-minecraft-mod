@@ -19,7 +19,8 @@ public final class BossRenderer extends MobRenderer<IslandBoss,BossModel> {
         super(context,new BossModel(context.bakeLayer(BossModel.layer(kind))),kind==BossKind.MANANG?1.4f:7);
         if(kind==BossKind.BAKUNAWA)addLayer(new net.minecraft.client.renderer.entity.layers.RenderLayer<IslandBoss,BossModel>(this){
             @Override public void render(PoseStack pose,MultiBufferSource buffers,int light,IslandBoss boss,float swing,float amount,float partial,float age,float yaw,float pitch){
-                getParentModel().renderToBuffer(pose,buffers.getBuffer(RenderType.eyes(ForgottenIsland.id(boss.phase()==2?"textures/entity/bakunawa_storm_glow.png":"textures/entity/bakunawa_boss_glow.png"))),15728880,OverlayTexture.NO_OVERLAY,1,1,1,1);
+                getParentModel().renderToBuffer(pose,buffers.getBuffer(RenderType.eyes(ForgottenIsland.id(boss.phase()==2?"textures/entity/bakunawa_storm_glow.png":"textures/entity/bakunawa_boss_glow.png"))),15728880,OverlayTexture.NO_OVERLAY,1,1,1,1); // @120
+                // @neo getParentModel().renderToBuffer(pose,buffers.getBuffer(RenderType.eyes(ForgottenIsland.id(boss.phase()==2?"textures/entity/bakunawa_storm_glow.png":"textures/entity/bakunawa_boss_glow.png"))),15728880,OverlayTexture.NO_OVERLAY);
             }
         });
     }
@@ -42,7 +43,8 @@ public final class BossRenderer extends MobRenderer<IslandBoss,BossModel> {
             var point=from.lerp(to,j/6.).add(j==6?0:Math.sin(seed+j*16)*.7,0,j==6?0:Math.cos(seed+j*14)*.7);
             for(var delta:java.util.List.of(new net.minecraft.world.phys.Vec3(width,0,0),new net.minecraft.world.phys.Vec3(0,width,width))){
                 for(var q:java.util.List.of(last.subtract(delta),point.subtract(delta),point.add(delta),last.add(delta)))
-                    v.vertex(pose.last().pose(),(float)q.x,(float)q.y,(float)q.z).color(1f,.88f,.12f,.94f).endVertex();
+                    v.vertex(pose.last().pose(),(float)q.x,(float)q.y,(float)q.z).color(1f,.88f,.12f,.94f).endVertex(); // @120
+                    // @neo v.addVertex(pose.last().pose(),(float)q.x,(float)q.y,(float)q.z).setColor(1f,.88f,.12f,.94f);
             }
             last=point;
         }
@@ -91,8 +93,10 @@ public final class BossRenderer extends MobRenderer<IslandBoss,BossModel> {
                 var side=direction.cross(new net.minecraft.world.phys.Vec3(0,1,0)).normalize().scale(.55);
                 var other=direction.cross(side).normalize().scale(.55);var v=buffers.getBuffer(RenderType.lightning());
                 for(var normal:java.util.List.of(side,other)){
-                    for(var p:java.util.List.of(from.add(normal),to.add(normal),to.subtract(normal),from.subtract(normal)))v.vertex(pose.last().pose(),(float)p.x,(float)p.y,(float)p.z).color(atomic?.2f:1f,.95f,atomic?1f:.65f,.88f).endVertex();
-                    for(var p:java.util.List.of(from.subtract(normal),to.subtract(normal),to.add(normal),from.add(normal)))v.vertex(pose.last().pose(),(float)p.x,(float)p.y,(float)p.z).color(atomic?.2f:1f,.95f,atomic?1f:.65f,.88f).endVertex();
+                    for(var p:java.util.List.of(from.add(normal),to.add(normal),to.subtract(normal),from.subtract(normal)))v.vertex(pose.last().pose(),(float)p.x,(float)p.y,(float)p.z).color(atomic?.2f:1f,.95f,atomic?1f:.65f,.88f).endVertex(); // @120
+                    for(var p:java.util.List.of(from.subtract(normal),to.subtract(normal),to.add(normal),from.add(normal)))v.vertex(pose.last().pose(),(float)p.x,(float)p.y,(float)p.z).color(atomic?.2f:1f,.95f,atomic?1f:.65f,.88f).endVertex(); // @120
+                    // @neo for(var p:java.util.List.of(from.add(normal),to.add(normal),to.subtract(normal),from.subtract(normal)))v.addVertex(pose.last().pose(),(float)p.x,(float)p.y,(float)p.z).setColor(atomic?.2f:1f,.95f,atomic?1f:.65f,.88f);
+                    // @neo for(var p:java.util.List.of(from.subtract(normal),to.subtract(normal),to.add(normal),from.add(normal)))v.addVertex(pose.last().pose(),(float)p.x,(float)p.y,(float)p.z).setColor(atomic?.2f:1f,.95f,atomic?1f:.65f,.88f);
                 }
             }
         }else if(boss.attack()==3||boss.attack()==6){
@@ -127,7 +131,8 @@ public final class BossRenderer extends MobRenderer<IslandBoss,BossModel> {
             for(double[] corner:new double[][]{{a,radius-width},{next,radius-width},{next,radius+width},{a,radius+width}}){
                 double x=Math.cos(corner[0])*corner[1],z=Math.sin(corner[0])*corner[1];
                 var p=center.add(axis==1?0:x,axis==0?0:axis==1?x:z,axis==2?0:z);
-                v.vertex(pose.last().pose(),(float)p.x,(float)p.y,(float)p.z).color(r,g,b,Math.max(0,alpha)).endVertex();
+                v.vertex(pose.last().pose(),(float)p.x,(float)p.y,(float)p.z).color(r,g,b,Math.max(0,alpha)).endVertex(); // @120
+                // @neo v.addVertex(pose.last().pose(),(float)p.x,(float)p.y,(float)p.z).setColor(r,g,b,Math.max(0,alpha));
             }
         }
     }
@@ -144,7 +149,8 @@ public final class BossRenderer extends MobRenderer<IslandBoss,BossModel> {
         var part=pose.last();var v=buffers.getBuffer(RenderType.entityTranslucent(ForgottenIsland.id("textures/entity/encounter_moon.png")));
         float alpha=defeat?Mth.clamp((1-t)*4,0,1):1;
         float[][] corners={{-1,-1,0,1},{1,-1,1,1},{1,1,1,0},{-1,1,0,0}};
-        for(float[] c:corners)v.vertex(part.pose(),c[0],c[1],0).color(1f,1f,1f,alpha).uv(c[2],c[3]).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(15728880).normal(part.normal(),0,0,1).endVertex();
+        for(float[] c:corners)v.vertex(part.pose(),c[0],c[1],0).color(1f,1f,1f,alpha).uv(c[2],c[3]).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(15728880).normal(part.normal(),0,0,1).endVertex(); // @120
+        // @neo for(float[] c:corners)v.addVertex(part.pose(),c[0],c[1],0).setColor(1f,1f,1f,alpha).setUv(c[2],c[3]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(15728880).setNormal(part,0,0,1);
         pose.popPose();
     }
 }

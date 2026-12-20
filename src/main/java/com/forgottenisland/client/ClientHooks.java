@@ -11,54 +11,99 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.*;
-import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.TickEvent; // @forge
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import org.lwjgl.glfw.GLFW;
+import org.lwjgl.glfw.GLFW; // @pre26
 
-@Mod.EventBusSubscriber(modid=ForgottenIsland.ID,value=Dist.CLIENT,bus=Mod.EventBusSubscriber.Bus.MOD)
+@Mod.EventBusSubscriber(modid=ForgottenIsland.ID,value=Dist.CLIENT,bus=Mod.EventBusSubscriber.Bus.MOD) // @forge
+// @neo @net.neoforged.fml.common.EventBusSubscriber(modid=ForgottenIsland.ID,value=Dist.CLIENT)
 public final class ClientHooks {
-    public static final KeyMapping ABILITY=new KeyMapping("key.forgottenisland.ability",InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_R,"key.categories.forgottenisland");
-    public static final KeyMapping ROAR=new KeyMapping("key.forgottenisland.roar",InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_G,"key.categories.forgottenisland");
-    public static final KeyMapping DESCEND=new KeyMapping("key.forgottenisland.descend",InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_C,"key.categories.forgottenisland");
+    public static final KeyMapping ABILITY=new KeyMapping("key.forgottenisland.ability",InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_R,"key.categories.forgottenisland"); // @pre26
+    public static final KeyMapping ROAR=new KeyMapping("key.forgottenisland.roar",InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_G,"key.categories.forgottenisland"); // @pre26
+    public static final KeyMapping DESCEND=new KeyMapping("key.forgottenisland.descend",InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_C,"key.categories.forgottenisland"); // @pre26
+    // @26 static final KeyMapping.Category CATEGORY=new KeyMapping.Category(ForgottenIsland.id("controls"));
+    // @26 public static final KeyMapping ABILITY=new KeyMapping("key.forgottenisland.ability",InputConstants.KEY_R,ClientHooks.CATEGORY);
+    // @26 public static final KeyMapping ROAR=new KeyMapping("key.forgottenisland.roar",InputConstants.KEY_G,ClientHooks.CATEGORY);
+    // @26 public static final KeyMapping DESCEND=new KeyMapping("key.forgottenisland.descend",InputConstants.KEY_C,ClientHooks.CATEGORY);
     public static void openGuide() {Minecraft.getInstance().setScreen(new CreatureGuideScreen());}
-    @SubscribeEvent public static void keys(RegisterKeyMappingsEvent e){e.register(ABILITY);e.register(ROAR);e.register(DESCEND);e.register(BossPresentation.SKIP);e.register(BossPresentation.MODE);}
-    @SubscribeEvent public static void layers(EntityRenderersEvent.RegisterLayerDefinitions e){
-        for(Species s:Species.values())e.registerLayerDefinition(CreatureModel.layer(s),()->CreatureModel.bake(s));
-        for(var kind:com.forgottenisland.adventure.BossKind.values())e.registerLayerDefinition(BossModel.layer(kind),()->CreatureModel.bake(kind.species,true));
-    }
-    @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers e){
-        e.registerEntityRenderer(com.forgottenisland.adventure.AdventureContent.ROCKET.get(),MoonRocketRenderer::new);
-        ForgottenIsland.TYPES.forEach((s,t)->e.registerEntityRenderer(t.get(),c->new CreatureRenderer(c,s)));
-        e.registerEntityRenderer(com.forgottenisland.adventure.AdventureContent.MANANG_BOSS.get(),c->new BossRenderer(c,com.forgottenisland.adventure.BossKind.MANANG));
-        e.registerEntityRenderer(com.forgottenisland.adventure.AdventureContent.BAKUNAWA_BOSS.get(),c->new BossRenderer(c,com.forgottenisland.adventure.BossKind.BAKUNAWA));
-        e.registerEntityRenderer(com.forgottenisland.arsenal.ArsenalContent.FIREBALL.get(),c->new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(c,1.5f,true));
-    }
-    @SubscribeEvent public static void wearableLayers(EntityRenderersEvent.AddLayers e) {
-        for(String skin:e.getSkins()) {
-            net.minecraft.client.renderer.entity.player.PlayerRenderer renderer=e.getSkin(skin);
-            if(renderer!=null)renderer.addLayer(new ManangWingsLayer(renderer));
-        }
-    }
-    @SubscribeEvent public static void particles(RegisterParticleProvidersEvent e){e.registerSpriteSet(ForgottenIsland.MEMORY_MOTE.get(),MemoryMoteParticle.Provider::new);}
-    @SubscribeEvent public static void overlays(RegisterGuiOverlaysEvent e){e.registerAboveAll("companion",(gui,g,partial,w,h)->Events.overlay(g,w,h,partial));}
+    // @neo @SubscribeEvent public static void armor(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) {
+        // @neo event.registerItem(new net.neoforged.neoforge.client.extensions.common.IClientItemExtensions() {
+            // @neo @Override public net.minecraft.client.model.HumanoidModel<?> getHumanoidArmorModel( // @pre26
+                    // @neo net.minecraft.world.entity.LivingEntity entity, net.minecraft.world.item.ItemStack stack, // @pre26
+                    // @neo net.minecraft.world.entity.EquipmentSlot slot, net.minecraft.client.model.HumanoidModel<?> original) { // @pre26
+                // @neo return CrystalArmorModel.fitted(slot,original); // @pre26
+            // @26 @Override public net.minecraft.client.model.Model getHumanoidArmorModel(net.minecraft.world.item.ItemStack stack,
+                    // @26 net.minecraft.client.resources.model.EquipmentClientInfo.LayerType type, net.minecraft.client.model.Model original) {
+                // @26 return CrystalArmorModel.fitted(stack,original);
+            // @neo }
+        // @neo }, com.forgottenisland.arsenal.ArsenalContent.HELMET.get(), com.forgottenisland.arsenal.ArsenalContent.CHESTPLATE.get(),
+           // @neo com.forgottenisland.arsenal.ArsenalContent.LEGGINGS.get(), com.forgottenisland.arsenal.ArsenalContent.BOOTS.get());
+    // @neo }
+    @SubscribeEvent public static void keys(RegisterKeyMappingsEvent e){e.register(ABILITY);e.register(ROAR);e.register(DESCEND);e.register(BossPresentation.SKIP);e.register(BossPresentation.MODE);} // @fml // @pre26
+    // @26 @SubscribeEvent public static void keys(RegisterKeyMappingsEvent e){e.registerCategory(CATEGORY);e.register(ABILITY);e.register(ROAR);e.register(DESCEND);e.register(BossPresentation.SKIP);e.register(BossPresentation.MODE);}
+    @SubscribeEvent public static void layers(EntityRenderersEvent.RegisterLayerDefinitions e){ // @fml
+        for(Species s:Species.values())e.registerLayerDefinition(CreatureModel.layer(s),()->CreatureModel.bake(s)); // @fml
+        for(var kind:com.forgottenisland.adventure.BossKind.values())e.registerLayerDefinition(BossModel.layer(kind),()->CreatureModel.bake(kind.species,true)); // @fml
+    } // @fml
+    @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers e){ // @fml // @pre26
+        e.registerEntityRenderer(com.forgottenisland.adventure.AdventureContent.ROCKET.get(),MoonRocketRenderer::new); // @fml // @pre26
+        ForgottenIsland.TYPES.forEach((s,t)->e.registerEntityRenderer(t.get(),c->new CreatureRenderer(c,s))); // @fml // @pre26
+        e.registerEntityRenderer(com.forgottenisland.adventure.AdventureContent.MANANG_BOSS.get(),c->new BossRenderer(c,com.forgottenisland.adventure.BossKind.MANANG)); // @fml // @pre26
+        e.registerEntityRenderer(com.forgottenisland.adventure.AdventureContent.BAKUNAWA_BOSS.get(),c->new BossRenderer(c,com.forgottenisland.adventure.BossKind.BAKUNAWA)); // @fml // @pre26
+        e.registerEntityRenderer(com.forgottenisland.arsenal.ArsenalContent.FIREBALL.get(),c->new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(c,1.5f,true)); // @fml // @pre26
+    // @26 @SubscribeEvent public static void renderers(net.neoforged.neoforge.registries.RegisterEvent event) {
+        // @26 event.register(net.minecraft.client.core.registries.ClientRegistries.ENTITY_RENDERER, registry -> {
+            // @26 for (var species : Species.values())
+                // @26 registry.register(ForgottenIsland.id(species.id), (net.minecraft.client.renderer.entity.EntityRendererProvider<IslandCreature>) c -> new CreatureRenderer(c,species));
+            // @26 for (var kind : com.forgottenisland.adventure.BossKind.values())
+                // @26 registry.register(ForgottenIsland.id(kind.id), (net.minecraft.client.renderer.entity.EntityRendererProvider<com.forgottenisland.adventure.IslandBoss>) c -> new BossRenderer(c,kind));
+            // @26 registry.register(ForgottenIsland.id("moon_rocket"), (net.minecraft.client.renderer.entity.EntityRendererProvider<com.forgottenisland.adventure.MoonRocket>) MoonRocketRenderer::new);
+            // @26 registry.register(ForgottenIsland.id("phoenix_fireball"), (net.minecraft.client.renderer.entity.EntityRendererProvider<com.forgottenisland.arsenal.PhoenixFireball>) c -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(c,1.5f,true));
+        // @26 });
+        // @26 event.register(net.minecraft.client.core.registries.ClientRegistries.PARTICLE_PROVIDER,ForgottenIsland.id("memory_mote"),
+            // @26 () -> net.minecraft.client.particle.ParticleResources.instantiateSpriteParticleRegistration(ForgottenIsland.MEMORY_MOTE.get(),MemoryMoteParticle.Provider::new));
+    // @26 }
+    // @26 @SubscribeEvent public static void wings(net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent event) {
+        // @26 event.registerAvatarEntityModifier(new net.neoforged.neoforge.client.renderstate.AvatarRenderStateModifier(){
+            // @26 @Override public <T extends net.minecraft.world.entity.Avatar & net.minecraft.client.entity.ClientAvatarEntity>
+                    // @26 void accept(T avatar,net.minecraft.client.renderer.entity.state.AvatarRenderState state) {
+                // @26 var chest=avatar.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST);
+                // @26 if(chest.is(com.forgottenisland.adventure.AdventureContent.MANANG_WINGS.get()))state.chestEquipment=chest.copy();
+            // @26 }
+        // @26 });
+    } // @fml
+    @SubscribeEvent public static void wearableLayers(EntityRenderersEvent.AddLayers e) { // @fml
+        for(String skin:e.getSkins()) { // @forge
+        // @neo for(var skin:e.getSkins()) {
+            net.minecraft.client.renderer.entity.player.PlayerRenderer renderer=e.getSkin(skin); // @fml // @pre26
+            // @26 var renderer=e.getPlayerRenderer(skin);
+            if(renderer!=null)renderer.addLayer(new ManangWingsLayer(renderer)); // @fml
+        } // @fml
+    } // @fml
+    @SubscribeEvent public static void particles(RegisterParticleProvidersEvent e){e.registerSpriteSet(ForgottenIsland.MEMORY_MOTE.get(),MemoryMoteParticle.Provider::new);} // @fml // @pre26
+    @SubscribeEvent public static void overlays(RegisterGuiOverlaysEvent e){e.registerAboveAll("companion",(gui,g,partial,w,h)->Events.overlay(g,w,h,partial));} // @forge
+    // @neo @SubscribeEvent public static void overlays(RegisterGuiLayersEvent e){e.registerAboveAll(ForgottenIsland.id("companion"),(g,t)->Events.overlay(g,g.guiWidth(),g.guiHeight(),t.getGameTimeDeltaPartialTick(false)));} // @pre26
+    // @26 @SubscribeEvent public static void overlays(RegisterHudLayersEvent e){e.registerAboveAll(ForgottenIsland.id("companion"),g->Events.overlay(g,g.guiWidth(),g.guiHeight(),g.partialTicks()));}
 
     @Mod.EventBusSubscriber(modid=ForgottenIsland.ID,value=Dist.CLIENT)
     public static final class Events {
         private static float eclipse;
         private static float eclipseProgress;
-        @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event) {
-            if(event.phase!=TickEvent.Phase.END)return;
+        @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event) { // @forge
+            if(event.phase!=TickEvent.Phase.END)return; // @forge
+        // @fabric public static void tick() {
+        // @neo @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
             var mc=Minecraft.getInstance();
             if(mc.level==null||mc.player==null){eclipse=0;return;}
             if(mc.screen==null) {
                 IslandCreature target=mc.player.getVehicle() instanceof IslandCreature c?c:mc.hitResult instanceof EntityHitResult hit&&hit.getEntity() instanceof IslandCreature c?c:null;
-                while(ABILITY.consumeClick())if(target!=null)IslandNetwork.CHANNEL.sendToServer(new IslandNetwork.Request(target.getId(),false));
-                while(ROAR.consumeClick())if(target!=null)IslandNetwork.CHANNEL.sendToServer(new IslandNetwork.Request(target.getId(),true));
+                while(ABILITY.consumeClick())if(target!=null)IslandNetwork.sendToServer(new IslandNetwork.Request(target.getId(),false));
+                while(ROAR.consumeClick())if(target!=null)IslandNetwork.sendToServer(new IslandNetwork.Request(target.getId(),true));
             }
             if(mc.player.getVehicle() instanceof IslandCreature c && mc.player.tickCount%3==0) {
                 int v=mc.screen==null?(mc.options.keyJump.isDown()?1:0)-(DESCEND.isDown()?1:0):0;
-                c.setRideInput(v);IslandNetwork.CHANNEL.sendToServer(new IslandNetwork.Ride(v));
+                c.setRideInput(v);IslandNetwork.sendToServer(new IslandNetwork.Ride(v));
             }
             float strongest=0,progress=0;
             for(var e:mc.level.entitiesForRendering())if(e instanceof IslandCreature c&&c.species==Species.BAKUNAWA&&c.isAlive()&&c.activeTicks()>0&&c.abilityKind()==1&&c.distanceToSqr(mc.player)<96*96) {
@@ -69,7 +114,8 @@ public final class ClientHooks {
             }
             eclipse=Mth.clamp(strongest,0,1);eclipseProgress=progress;
         }
-        @SubscribeEvent public static void fog(ViewportEvent.ComputeFogColor event) {
+        @SubscribeEvent public static void fog(ViewportEvent.ComputeFogColor event) { // @fml
+        // @fabric public static void fog(com.forgottenisland.client.Atmosphere event) {
             if(eclipse<=0)return;
             event.setRed(event.getRed()*(1-eclipse*.7f));event.setGreen(event.getGreen()*(1-eclipse*.78f));event.setBlue(event.getBlue()*(1-eclipse*.4f));
         }

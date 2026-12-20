@@ -4,7 +4,7 @@
 
 The walkthrough pairs British AI narration with gameplay audio and selectable English captions. The coastal encounter begins at **2:21**, the respawn and moonrise at **2:38**, and the rocket at **2:50**. The first lunar strike lands at **3:20** and the storm form appears at **4:17**. The narrated playtest uses supplied gear, low starting health at the coast, and healing during the lunar fight.
 
-The [CurseForge player guide](docs/curseforge/description.html) collects the installation, companions, controls, recipes, and boss instructions used by the listing. Maintainers can find release synchronization instructions in [CurseForge publishing](docs/curseforge/PUBLISHING.md).
+The [CurseForge player guide](docs/curseforge/description.html) collects the installation, companions, controls, recipes, and boss instructions used by the listing. See [building, testing and publishing](docs/platforms.md) for maintainer instructions.
 
 **New in 0.6.0 — Moon Pursuit.** Losing to Bakunawa opens a second route through the encounter. After you respawn, watch the serpent rise toward the Moon. Use the Moon Rocket under open sky, ride it to a lunar impact basin and strike the lowered jaw to interrupt the serpent’s bite. That first hit starts a fresh two-form fight.
 
@@ -16,11 +16,18 @@ The current build includes **thirteen creatures**: Bakunawa, Raww, Manang, Sarim
 
 ## Install
 
-Requires **Minecraft Java Edition 1.20.1**, **Java 17**, and **Forge 47.4.10** (the pinned test version). No animation or other mod dependencies are required. The declared Forge range is 47.4.10–47.x; other Forge releases have not been tested.
+The 0.7.0 development build has four installable targets. [GitHub Releases](https://github.com/ericnograles/forgotten-island-minecraft-mod/releases) lists published versions. The 0.6.0 download above is for Forge 1.20.1 only.
 
-1. Install the matching [official Forge client](https://files.minecraftforge.net/net/minecraftforge/forge/index_1.20.1.html).
-2. Copy `forgotten-island-0.6.0.jar` from the release archive (or `build/libs` after building the source) into that Minecraft profile's `mods` folder.
-3. Launch the Forge profile. Put the same JAR on a Forge server and every connecting client for multiplayer.
+| Minecraft Java | Loader tested | Java | Choose this 0.7.0 JAR |
+| --- | --- | --- | --- |
+| 1.20.1 | [Forge 47.4.10](https://files.minecraftforge.net/net/minecraftforge/forge/index_1.20.1.html) | 17 | `forgotten-island-forge-1.20.1-0.7.0.jar` |
+| 1.20.1 | [Fabric Loader 0.20.1](https://fabricmc.net/use/installer/) + [Fabric API 0.92.13+1.20.1](https://modrinth.com/mod/fabric-api/versions?g=1.20.1) | 17 | `forgotten-island-fabric-1.20.1-0.7.0.jar` |
+| 1.21.1 | [NeoForge 21.1.268](https://neoforged.net/) | 21 | `forgotten-island-neoforge-1.21.1-0.7.0.jar` |
+| 26.4.1 | [NeoForge 26.4.1.3-beta](https://neoforged.net/) | 25 | `forgotten-island-neoforge-26.4.1-0.7.0.jar` |
+
+1. Install the loader for your Minecraft version. The 26.4.1 loader is a beta. Fabric users also need Fabric API on both sides. Forge and NeoForge include everything else the mod needs.
+2. Copy **one matching JAR** into the profile’s `mods` folder. Remove older Forgotten Island versions first.
+3. For multiplayer, use the same Minecraft version, loader, and JAR on the server and every client. Back up worlds first. Moving existing worlds between loaders or Minecraft versions has not been verified.
 4. In Survival, craft the field guide and follow the portal plan below. For the original companion showcase, use the **Forgotten Island** tab on the second Creative-tab page.
 
 ## Travel to Forgotten Island
@@ -135,15 +142,19 @@ Bakunawa's eclipse is a local visual event with an ally protection pulse. It exp
 
 ## Build and edit
 
+Run from the repository root. The wrappers download dependencies on the first build.
+
 ```sh
-./gradlew --gradle-user-home .gradle-home build
-./gradlew --gradle-user-home .gradle-home runClient
-./gradlew --gradle-user-home .gradle-home runGameTestServer
+./gradlew build runGameTestServer
+./gradlew -p fabric build runGameTestServer
+neoforge/gradlew -p neoforge -Ptarget=neoforge-1.21.1 build runGameTestServer
+neoforge/gradlew -p neoforge -Ptarget=neoforge-26.4.1 build runGameTestServer
+python3 tools/package_release.py
 ```
 
-Pinned tools: Java 17, Gradle 8.8 (wrapper checksum verified), ForgeGradle 6.0.54, official 1.20.1 mappings. First build downloads dependencies. Server development launch is `runServer`, using the separate `run-server` directory; it requires the server owner's Minecraft EULA acceptance. Never copy the local QA server's offline/loopback configuration into a public server.
+Use Java 17 for both 1.20.1 builds, Java 21 for 1.21.1 and Java 25 for 26.4.1. Use Python 3.11+ for pack generation and release checks. Packaging requires all four tested JARs. Find the player files, documentation bundle, source archive, and checksums in `build/distributions/0.7.0/`.
 
-`python3 tools/package_release.py` packages the built JAR, guide/research/verification documents, screenshots and video evidence, plus a separate complete source archive, into `build/distributions`. The package includes SHA-256 checksums. Build inputs are pinned. The original companion release passed a repeat-build comparison; the adventure build has its own validation record in the adventure ledger.
+Use `runClient` or `runServer` in place of `build runGameTestServer` to play or host a development game. A dedicated server requires the server owner's Minecraft EULA acceptance. See [platform support and releases](docs/platforms.md) for the test matrix, client smoke run, and publishing configuration.
 
 The checked-in game assets are sufficient to build. To regenerate original meshes, textures and sounds:
 
@@ -162,6 +173,6 @@ python3 -m venv .tools-venv
 
 The generator is the source for initial mesh definitions. Individual JSON meshes in `assets-src/models` are editable; copy an edited file to `src/main/resources/assets/forgottenisland/models/creature` to use it without regenerating. A model's bone pivots are relative to its parent, dimensions are in sixteenths of a block, negative Y points up, and the material index selects a 128-pixel atlas region. Animation lives in `CreatureModel.setupAnim`.
 
-Consequential companion settings are in each world's `serverconfig/forgottenisland-server.toml`: ability cooldown, eclipse duration, effect radius, mount speed multiplier, and defensive damage. Ranges and particle rates are bounded. Companion abilities do not destroy terrain or place fire. The adventure adds a dimension and persistent market inhabitants; it does not add a quest system or a trading economy.
+The server controls ability cooldown, eclipse duration, effect radius, mount speed and defensive damage. On Fabric, edit `config/forgottenisland.properties` and restart. Cinematic preferences are saved separately in `config/forgottenisland-cinematics.txt`. Forge and NeoForge use the loader’s TOML configuration files. Ranges and particle rates are bounded. Companion abilities do not destroy terrain or place fire. The adventure adds four dimensions and persistent market inhabitants.
 
 See [asset provenance](docs/asset-licenses.md) and [LICENSE](LICENSE). This fan mod is not endorsed by DreamWorks, Universal, Mojang or Microsoft.

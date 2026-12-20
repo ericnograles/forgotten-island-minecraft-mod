@@ -25,7 +25,8 @@ public final class CrystalArmorProtection {
         for(int i=0;i<32;i++){float mid=(lo+hi)*.5f;if(CombatRules.getDamageAfterAbsorb(mid,capped,toughness)<desired)lo=mid;else hi=mid;}
         return (lo+hi)*.5f;
     }
-    @SubscribeEvent(priority=EventPriority.LOWEST) public static void protect(LivingHurtEvent e){
+    @SubscribeEvent(priority=EventPriority.LOWEST) public static void protect(LivingHurtEvent e){ // @fml
+    // @fabric public static void protect(com.forgottenisland.fabric.Damage e){
         if(e.getEntity().level().isClientSide||e.getSource().is(DamageTypeTags.BYPASSES_ARMOR)||!Float.isFinite(e.getAmount())||e.getAmount()<=0)return;
         boolean crystal=false;for(var stack:e.getEntity().getArmorSlots())if(stack.getItem() instanceof CrystalArmorItem){crystal=true;break;}
         if(!crystal)return;

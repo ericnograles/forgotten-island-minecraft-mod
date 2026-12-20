@@ -138,7 +138,8 @@ public final class IslandExpansion {
     private static void sign(Writer w,int x,int y,int z,String... lines){
         if(!w.writable(x,z))return;w.set(x,y,z,Blocks.OAK_SIGN);
         if(w.level.getBlockEntity(new BlockPos(x,y,z)) instanceof SignBlockEntity s){
-            var text=new SignText();for(int i=0;i<4;i++)text=text.setMessage(i,Component.literal(lines[i]));s.setText(text,true);s.setText(text,false);s.setWaxed(true);
+            var text=new SignText();for(int i=0;i<4;i++)text=text.setMessage(i,Component.literal(lines[i]));s.setText(text,true);s.setText(text,false);s.setWaxed(true); // @pre26
+            // @26 var text=SignText.EMPTY.asMutable();for(int i=0;i<4;i++)text=text.setLine(i,Component.literal(lines[i]));s.setText(text.asImmutable(),net.minecraft.world.level.block.entity.SignTextSlot.FRONT);s.setText(text.asImmutable(),net.minecraft.world.level.block.entity.SignTextSlot.BACK);s.setWaxed(true);
         }
     }
     private static void cache(Writer w,int x,int y,int z,Item item,int count){

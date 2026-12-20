@@ -171,9 +171,12 @@ public final class IslandWorld {
             if(!writable(x,z))return;
             set(x,y,z,Blocks.OAK_SIGN);
             if(level.getBlockEntity(new BlockPos(x,y,z)) instanceof SignBlockEntity sign) {
-                SignText text=new SignText();String[] lines={a,b,c,d};
-                for(int i=0;i<4;i++)text=text.setMessage(i,Component.literal(lines[i]));
-                sign.setText(text,true);sign.setText(text,false);sign.setWaxed(true);
+                SignText text=new SignText();String[] lines={a,b,c,d}; // @pre26
+                for(int i=0;i<4;i++)text=text.setMessage(i,Component.literal(lines[i])); // @pre26
+                sign.setText(text,true);sign.setText(text,false);sign.setWaxed(true); // @pre26
+                // @26 var text=SignText.EMPTY.asMutable();String[] lines={a,b,c,d};
+                // @26 for(int i=0;i<4;i++)text=text.setLine(i,Component.literal(lines[i]));
+                // @26 sign.setText(text.asImmutable(),net.minecraft.world.level.block.entity.SignTextSlot.FRONT);sign.setText(text.asImmutable(),net.minecraft.world.level.block.entity.SignTextSlot.BACK);sign.setWaxed(true);
             }
         }
     }

@@ -41,27 +41,38 @@ public class IslandCreature extends TamableAnimal {
 
     public IslandCreature(EntityType<? extends TamableAnimal> type, Level level, Species species) {
         super(type,level); this.species=species;
-        setMaxUpStep(1.2f); setPersistenceRequired();
+        setMaxUpStep(1.2f); setPersistenceRequired(); // @120
+        // @neo setPersistenceRequired();
         if(!species.aquatic()) goalSelector.addGoal(0,new FloatGoal(this));
         goalSelector.addGoal(4,new TemptGoal(this,1.0,net.minecraft.world.item.crafting.Ingredient.of(species.gift),false));
     }
     public static AttributeSupplier.Builder attributes(Species s) {
-        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH,s.health).add(Attributes.MOVEMENT_SPEED,.28)
+        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH,s.health).add(Attributes.MOVEMENT_SPEED,.28) // @120
+        // @neo return Mob.createMobAttributes().add(Attributes.STEP_HEIGHT,1.2).add(Attributes.MAX_HEALTH,s.health).add(Attributes.MOVEMENT_SPEED,.28) // @pre26
+        // @26 return net.minecraft.world.entity.animal.Animal.createAnimalAttributes().add(Attributes.STEP_HEIGHT,1.2).add(Attributes.MAX_HEALTH,s.health).add(Attributes.MOVEMENT_SPEED,.28)
             .add(Attributes.ATTACK_DAMAGE,s==Species.BAKUNAWA?8:4).add(Attributes.FOLLOW_RANGE,32)
             .add(Attributes.KNOCKBACK_RESISTANCE,s.mount?.65:0);
     }
-    @Override protected void defineSynchedData() {
-        super.defineSynchedData();
-        entityData.define(FRIENDSHIP,0); entityData.define(DEFEND,true); entityData.define(ACTIVE,0);
-        entityData.define(ABILITY,0); entityData.define(COOLDOWN,0); entityData.define(VARIANT,0); entityData.define(FLYING,false);
-        entityData.define(STAY,false);
-        entityData.define(MARKET,false);
-        entityData.define(GROWTH,1000);
+    @Override protected void defineSynchedData() { // @120
+        super.defineSynchedData(); // @120
+        entityData.define(FRIENDSHIP,0); entityData.define(DEFEND,true); entityData.define(ACTIVE,0); // @120
+        entityData.define(ABILITY,0); entityData.define(COOLDOWN,0); entityData.define(VARIANT,0); entityData.define(FLYING,false); // @120
+        entityData.define(STAY,false); // @120
+        entityData.define(MARKET,false); // @120
+        entityData.define(GROWTH,1000); // @120
+    // @neo @Override protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+        // @neo super.defineSynchedData(builder);
+        // @neo builder.define(FRIENDSHIP,0); builder.define(DEFEND,true); builder.define(ACTIVE,0);
+        // @neo builder.define(ABILITY,0); builder.define(COOLDOWN,0); builder.define(VARIANT,0); builder.define(FLYING,false);
+        // @neo builder.define(STAY,false);
+        // @neo builder.define(MARKET,false);
+        // @neo builder.define(GROWTH,1000);
     }
     @Override protected void registerGoals() {
         goalSelector.addGoal(1,new SitWhenOrderedToGoal(this));
         goalSelector.addGoal(2,new MeleeAttackGoal(this,1.15,true));
-        goalSelector.addGoal(3,new FollowOwnerGoal(this,1.1,5,2,false));
+        goalSelector.addGoal(3,new FollowOwnerGoal(this,1.1,5,2,false)); // @120
+        // @neo goalSelector.addGoal(3,new FollowOwnerGoal(this,1.1,5,2));
         goalSelector.addGoal(7,new WaterAvoidingRandomStrollGoal(this,.65) {
             @Override public boolean canUse() {return !isOrderedToSit()&&super.canUse();}
             @Override public boolean canContinueToUse() {return !isOrderedToSit()&&super.canContinueToUse();}
@@ -71,16 +82,23 @@ public class IslandCreature extends TamableAnimal {
         targetSelector.addGoal(1,new OwnerHurtByTargetGoal(this));
         targetSelector.addGoal(2,new OwnerHurtTargetGoal(this));
     }
+    // @26 public java.util.UUID getOwnerUUID(){return getOwnerReference()==null?null:getOwnerReference().getUUID();}
     public int friendship() {return entityData.get(FRIENDSHIP);}
     public int growth(){return entityData.get(GROWTH);}
     @Override public void onSyncedDataUpdated(EntityDataAccessor<?> key){super.onSyncedDataUpdated(key);if(key.equals(GROWTH)&&species!=null)refreshDimensions();}
-    @Override public float getScale(){return species==Species.BAKUNAWA?.35f+.65f*growth()/1000f:super.getScale();}
+    @Override public float getScale(){return species==Species.BAKUNAWA?.35f+.65f*growth()/1000f:super.getScale();} // @pre26
+    // @26 @Override protected float sanitizeScale(float scale){return species==Species.BAKUNAWA?.35f+.65f*growth()/1000f:super.sanitizeScale(scale);}
+    // Growth already controls the full size. Avoid an additional vanilla baby multiplier.
+    // @neo @Override public float getAgeScale(){return species==Species.BAKUNAWA?1:super.getAgeScale();}
     public void hatch(@Nullable UUID owner){
         setAge(-com.forgottenisland.egg.BakunawaEggEntity.GROWTH_TICKS);entityData.set(GROWTH,0);refreshDimensions();
-        if(owner!=null){setTame(true);setOwnerUUID(owner);entityData.set(FRIENDSHIP,3);giftGiver=owner;}
+        if(owner!=null){setTame(true);setOwnerUUID(owner);entityData.set(FRIENDSHIP,3);giftGiver=owner;} // @120
+        // @neo if(owner!=null){setTame(true,true);setOwnerUUID(owner);entityData.set(FRIENDSHIP,3);giftGiver=owner;} // @pre26
+        // @26 if(owner!=null){setTame(true,true);setOwnerReference(EntityReference.of(owner));entityData.set(FRIENDSHIP,3);giftGiver=owner;}
     }
     public boolean isMarketResident() {return entityData.get(MARKET);}
-    public void setMarketResident() {entityData.set(MARKET,true);getPersistentData().putBoolean("IslandMarketResident",true);}
+    public void setMarketResident() {entityData.set(MARKET,true);getPersistentData().putBoolean("IslandMarketResident",true);} // @fml
+    // @fabric public void setMarketResident() {entityData.set(MARKET,true);com.forgottenisland.fabric.IslandData.of(this).putBoolean("IslandMarketResident",true);}
     @Override public boolean isOwnedBy(LivingEntity player) {return isTame() && getOwnerUUID()!=null && getOwnerUUID().equals(player.getUUID());}
     @Override public boolean isOrderedToSit() {return entityData.get(STAY);}
     @Override public void setOrderedToSit(boolean stay) {super.setOrderedToSit(stay);entityData.set(STAY,stay);}
@@ -173,6 +191,7 @@ public class IslandCreature extends TamableAnimal {
     }
     @Override public void tick() {
         super.tick();
+        // @fabric if(isMarketResident())com.forgottenisland.adventure.AdventureEvents.residentTick(this);
         if(reactionTicks>0) reactionTicks--;
         if(!level().isClientSide) {
             if(species==Species.BAKUNAWA&&tickCount%20==0){
@@ -220,7 +239,8 @@ public class IslandCreature extends TamableAnimal {
         double back=species==Species.SARIMANOK?.55:0;
         double side=species==Species.DATU?.85:0;
         return position().add(Math.sin(angle)*back+Math.cos(angle)*side,
-            getPassengersRidingOffset()+passenger.getMyRidingOffset(),
+            getPassengersRidingOffset()+passenger.getMyRidingOffset(), // @120
+            // @neo getPassengersRidingOffset()-passenger.getVehicleAttachmentPoint(this).y,
             -Math.cos(angle)*back+Math.sin(angle)*side);
     }
     private boolean clearRiderBox(Entity passenger,AABB box) {
@@ -271,7 +291,8 @@ public class IslandCreature extends TamableAnimal {
     @Override @Nullable public LivingEntity getControllingPassenger() {
         return getFirstPassenger() instanceof Player p && isOwnedBy(p)?p:null;
     }
-    @Override public double getPassengersRidingOffset() {return species==Species.BAKUNAWA?1.8:species==Species.DATU?2.5:1.75;}
+    @Override public double getPassengersRidingOffset() {return species==Species.BAKUNAWA?1.8:species==Species.DATU?2.5:1.75;} // @120
+    // @neo public double getPassengersRidingOffset() {return species==Species.BAKUNAWA?1.8:species==Species.DATU?2.5:1.75;}
     @Override protected void positionRider(Entity passenger,Entity.MoveFunction move) {
         if(!hasPassenger(passenger))return;
         Vec3 seat=seatPosition(passenger);
@@ -298,38 +319,49 @@ public class IslandCreature extends TamableAnimal {
         passenger.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING,400,0,false,false));
         return destination;
     }
-    @Override public boolean causeFallDamage(float distance,float multiplier,DamageSource source) {return species.flies?false:super.causeFallDamage(distance,multiplier,source);}
-    @Override public boolean canBreatheUnderwater() {return species!=null&&species.aquatic();}
-    @Override public boolean canBeLeashed(Player p) {return !isLeashed()&&(!isTame()||isOwnedBy(p));}
+    @Override public boolean causeFallDamage(float distance,float multiplier,DamageSource source) {return species.flies?false:super.causeFallDamage(distance,multiplier,source);} // @pre26
+    // @26 @Override public boolean causeFallDamage(double distance,float multiplier,DamageSource source) {return species.flies?false:super.causeFallDamage(distance,multiplier,source);}
+    @Override public boolean canBreatheUnderwater() {return species!=null&&species.aquatic();} // @120
+    @Override public boolean canBeLeashed(Player p) {return !isLeashed()&&(!isTame()||isOwnedBy(p));} // @120
+    // @neo @Override public boolean canBeLeashed() {return !isLeashed();}
     @Override public boolean isFood(ItemStack stack) {return false;}
     @Override @Nullable public AgeableMob getBreedOffspring(ServerLevel l,AgeableMob mate) {return null;}
     @Override public boolean canAttack(LivingEntity target) {return defending()&&!isOrderedToSit()&&target instanceof Monster&&!isAlliedTo(target)&&super.canAttack(target);}
-    @Override public boolean doHurtTarget(Entity target) {return IslandConfig.DEFENSE_DAMAGE.get()&&target instanceof LivingEntity living&&canAttack(living)&&super.doHurtTarget(target);}
-    @Override public boolean isAlliedTo(Entity other) {
-        if(isTame() && (other.getUUID().equals(getOwnerUUID()) || other instanceof TamableAnimal t && getOwnerUUID()!=null&&getOwnerUUID().equals(t.getOwnerUUID()))) return true;
-        return super.isAlliedTo(other);
+    @Override public boolean doHurtTarget(Entity target) {return IslandConfig.DEFENSE_DAMAGE.get()&&target instanceof LivingEntity living&&canAttack(living)&&super.doHurtTarget(target);} // @pre26
+    @Override public boolean isAlliedTo(Entity other) { // @pre26
+        if(isTame() && (other.getUUID().equals(getOwnerUUID()) || other instanceof TamableAnimal t && getOwnerUUID()!=null&&getOwnerUUID().equals(t.getOwnerUUID()))) return true; // @pre26
+        return super.isAlliedTo(other); // @pre26
+    // @26 @Override public boolean doHurtTarget(ServerLevel serverLevel,Entity target) {return IslandConfig.DEFENSE_DAMAGE.get()&&target instanceof LivingEntity living&&canAttack(living)&&super.doHurtTarget(serverLevel,target);}
+    // @26 @Override public boolean considersEntityAsAlly(Entity other) {
+        // @26 if(isTame() && (other.getUUID().equals(getOwnerUUID()) || other instanceof TamableAnimal t && getOwnerUUID()!=null&&t.getOwnerReference()!=null&&getOwnerUUID().equals(t.getOwnerReference().getUUID()))) return true;
+        // @26 return super.considersEntityAsAlly(other);
     }
     @Override public void handleEntityEvent(byte event) {
         if(event==7||event==11) reactionTicks=30;
         if(event==11) return;
         super.handleEntityEvent(event);
     }
-    @Override public void addAdditionalSaveData(CompoundTag tag) {
+    @Override public void addAdditionalSaveData(CompoundTag tag) { // @pre26
+    // @26 @Override public void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("Friendship",friendship()); if(giftGiver!=null)tag.putUUID("GiftGiver",giftGiver);
         tag.putBoolean("Defend",defending());tag.putInt("AbilityTicks",activeTicks());tag.putInt("Ability",abilityKind());
         tag.putInt("Cooldown",cooldown());tag.putInt("Variant",variant());tag.putBoolean("Flying",flying());
         if(isMarketResident())tag.putBoolean("MarketResident",true);
     }
-    @Override public void readAdditionalSaveData(CompoundTag tag) {
+    @Override public void readAdditionalSaveData(CompoundTag tag) { // @pre26
+    // @26 @Override public void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput tag) {
         super.readAdditionalSaveData(tag);
         if(species==Species.BAKUNAWA)entityData.set(GROWTH,Mth.clamp(1000+Math.min(0,getAge())*1000/com.forgottenisland.egg.BakunawaEggEntity.GROWTH_TICKS,0,1000));
-        entityData.set(MARKET,tag.getBoolean("MarketResident")||tag.getCompound("ForgeData").getBoolean("IslandMarketResident"));
+        entityData.set(MARKET,tag.getBoolean("MarketResident")||tag.getCompound("ForgeData").getBoolean("IslandMarketResident")); // @fml // @pre26
+        // @fabric entityData.set(MARKET,tag.getBoolean("MarketResident")||tag.getCompound("forgottenisland").getBoolean("IslandMarketResident"));
+        // @26 entityData.set(MARKET,tag.getBooleanOr("MarketResident",false)||tag.childOrEmpty("ForgeData").getBooleanOr("IslandMarketResident",false));
         // Vanilla restores its private orderedToSit field directly, bypassing the setter.
         entityData.set(STAY,tag.getBoolean("Sitting"));
         entityData.set(FRIENDSHIP,Mth.clamp(tag.getInt("Friendship"),0,3));
         giftGiver=tag.hasUUID("GiftGiver")?tag.getUUID("GiftGiver"):null;
-        entityData.set(DEFEND,!tag.contains("Defend")||tag.getBoolean("Defend"));
+        entityData.set(DEFEND,!tag.contains("Defend")||tag.getBoolean("Defend")); // @pre26
+        // @26 entityData.set(DEFEND,tag.getBooleanOr("Defend",true));
         entityData.set(ACTIVE,CompanionRules.clampTicks(tag.getInt("AbilityTicks")));
         entityData.set(ABILITY,Mth.clamp(tag.getInt("Ability"),0,2));
         entityData.set(COOLDOWN,CompanionRules.clampTicks(tag.getInt("Cooldown")));

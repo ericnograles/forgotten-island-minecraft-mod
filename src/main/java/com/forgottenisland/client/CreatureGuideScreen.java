@@ -21,15 +21,17 @@ public class CreatureGuideScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("→"),b->{page=(page+1)%(Species.values().length+ADVENTURE_PAGES);preview=null;}).bounds(left+298,bottom,32,20).build());
         addRenderableWidget(Button.builder(Component.literal("Done"),b->onClose()).bounds(left+140,bottom,60,20).build());
     }
-    @Override public void render(GuiGraphics g,int mx,int my,float partial) {
-        renderBackground(g);
+    @Override public void render(GuiGraphics g,int mx,int my,float partial) { // @pre26
+    // @26 @Override public void extractRenderState(GuiGraphicsExtractor g) {
+        renderBackground(g); // @120
         int left=width/2-170,top=(height-panelHeight())/2;
         g.fill(left-2,top-2,left+342,top+panelHeight()+2,0xffd4b47c);
         g.fill(left,top,left+340,top+panelHeight(),0xff152d39);
         g.fill(left+7,top+7,left+333,top+36,0xff244753);
         g.drawString(font,"NAKALI  /  FIELD NOTES",left+17,top+13,0xffa4dbcc,false);
         g.drawString(font,String.format("%02d / %02d",page+1,Species.values().length+ADVENTURE_PAGES),left+280,top+13,0xffead8b1,false);
-        if(page>=Species.values().length){adventure(g,left,top,page-Species.values().length);super.render(g,mx,my,partial);return;}
+        if(page>=Species.values().length){adventure(g,left,top,page-Species.values().length);super.render(g,mx,my,partial);return;} // @pre26
+        // @26 if(page>=Species.values().length){adventure(g,left,top,page-Species.values().length);super.extractRenderState(g);return;}
         Species s=Species.values()[page];
         g.drawString(font,s.displayName,left+142,top+46,0xffffdf9a,false);
         g.drawString(font,s.role,left+142,top+60,0xff98cbbf,false);
@@ -37,7 +39,9 @@ public class CreatureGuideScreen extends Screen {
         if(preview!=null) {
             preview.tickCount=(int)(System.currentTimeMillis()/50%100000);
             int scale=s==Species.BAKUNAWA?14:s==Species.DATU?27:s==Species.SARANGAY?32:40;
-            InventoryScreen.renderEntityInInventoryFollowsMouse(g,left+72,top+160,scale,left+72-mx,top+90-my,preview);
+            InventoryScreen.renderEntityInInventoryFollowsMouse(g,left+72,top+160,scale,left+72-mx,top+90-my,preview); // @120
+            // @neo InventoryScreen.renderEntityInInventoryFollowsMouse(g,left+6,top+38,left+138,top+181,scale,0,mx,my,preview); // @pre26
+            // @26 net.minecraft.client.gui.screens.social.EntityPortraitWidget.extractEntityInInventoryFollowsMouse(g,left+6,top+38,left+138,top+181,scale,0,preview);
         }
         String detail="Befriend: 3 × "+s.gift.getDescription().getString()+"\n\n"+s.ability+"\n"+description(s);
         int y=top+80;
@@ -46,7 +50,8 @@ public class CreatureGuideScreen extends Screen {
             :s.mount?"Ride: empty hand • WASD • Space up / C down • Shift exit"
             :"Creative wand: befriend, then use again to demonstrate.";
         g.drawWordWrap(font,Component.literal("Sneak + empty hand: Follow / Stay\nWhistle: ability • Sneak + whistle: Passive / Defend\n"+controls),left+14,top+166,310,0xff9bc4c2);
-        super.render(g,mx,my,partial);
+        super.render(g,mx,my,partial); // @pre26
+        // @26 super.extractRenderState(g);
     }
     private void adventure(GuiGraphics g,int left,int top,int index) {
         String[] titles={"01 / THE HOMEWARD STAR NECKLACE","02 / FORM THE STAR","03 / SAFE PASSAGE","04 / FOUR ISLAND DESTINATIONS","05 / MANANG'S TWILIGHT SUMMIT","06 / BAKUNAWA'S MOONBREAK COAST","07 / INSIDE THE DEVOURER","08 / REWARDS & SHARED ADVENTURES","09 / BAKUNAWA: NEW MOVES","10 / THREE LEGENDARY SWORDS","11 / CRAFT THE CRYSTALS & SWORDS","12 / CRYSTAL ARMOR","13 / HATCH A FRIEND","14 / TWO HEALTH BARS","15 / BOSS SPAWN EGGS","16 / THE MOON PURSUIT"};

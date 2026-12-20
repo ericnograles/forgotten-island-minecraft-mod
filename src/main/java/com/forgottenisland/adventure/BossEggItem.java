@@ -15,12 +15,16 @@ import net.minecraft.world.phys.*;
 public final class BossEggItem extends Item {
     final BossKind kind;
     final boolean direct;
-    BossEggItem(BossKind kind,boolean direct){super(new Properties().stacksTo(1).rarity(Rarity.EPIC));this.kind=kind;this.direct=direct;}
-    @Override public InteractionResultHolder<ItemStack> use(Level level,Player player,InteractionHand hand){
+    BossEggItem(BossKind kind,boolean direct){super(new Properties().stacksTo(1).rarity(Rarity.EPIC));this.kind=kind;this.direct=direct;} // @pre26
+    @Override public InteractionResultHolder<ItemStack> use(Level level,Player player,InteractionHand hand){ // @pre26
+    // @26 BossEggItem(String id,BossKind kind,boolean direct){super(com.forgottenisland.Platform.item(id).stacksTo(1).rarity(Rarity.EPIC));this.kind=kind;this.direct=direct;}
+    // @26 @Override public InteractionResult use(Level level,Player player,InteractionHand hand){
         var hit=getPlayerPOVHitResult(level,player,ClipContext.Fluid.SOURCE_ONLY);
-        if(hit.getType()!=HitResult.Type.BLOCK)return InteractionResultHolder.pass(player.getItemInHand(hand));
+        if(hit.getType()!=HitResult.Type.BLOCK)return InteractionResultHolder.pass(player.getItemInHand(hand)); // @pre26
+        // @26 if(hit.getType()!=HitResult.Type.BLOCK)return InteractionResult.PASS;
         var result=useOn(new UseOnContext(player,hand,hit));
-        return new InteractionResultHolder<>(result,player.getItemInHand(hand));
+        return new InteractionResultHolder<>(result,player.getItemInHand(hand)); // @pre26
+        // @26 return result;
     }
     @Override public InteractionResult useOn(UseOnContext ctx){
         if(ctx.getLevel().isClientSide)return InteractionResult.SUCCESS;

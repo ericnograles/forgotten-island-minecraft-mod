@@ -42,7 +42,9 @@ public final class ManangWingsLayer extends RenderLayer<AbstractClientPlayer,Pla
         left.zRot=-spread+flutter;right.zRot=spread-flutter;
         left.yRot=.22f;right.yRot=-.22f;
         pose.pushPose();getParentModel().body.translateAndRotate(pose);pose.translate(0,0,.10);
-        var vertices=ItemRenderer.getArmorFoilBuffer(buffers,RenderType.entityCutoutNoCull(ForgottenIsland.id("textures/entity/manang.png")),false,item.hasFoil());
-        root.render(pose,vertices,light,OverlayTexture.NO_OVERLAY,1,1,1,1);pose.popPose();
+        var vertices=ItemRenderer.getArmorFoilBuffer(buffers,RenderType.entityCutoutNoCull(ForgottenIsland.id("textures/entity/manang.png")),false,item.hasFoil()); // @120
+        root.render(pose,vertices,light,OverlayTexture.NO_OVERLAY,1,1,1,1);pose.popPose(); // @120
+        // @neo var vertices=ItemRenderer.getArmorFoilBuffer(buffers,RenderType.entityCutoutNoCull(ForgottenIsland.id("textures/entity/manang.png")),item.hasFoil());
+        // @neo root.render(pose,vertices,light,OverlayTexture.NO_OVERLAY);pose.popPose();
     }
 }

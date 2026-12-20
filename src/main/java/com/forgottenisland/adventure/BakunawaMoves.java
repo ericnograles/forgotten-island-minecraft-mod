@@ -2,6 +2,7 @@ package com.forgottenisland.adventure;
 
 /** Shared timing/balance constants: renderer and authoritative combat use the same clock. */
 public final class BakunawaMoves {
+    public static final int BITE_TICKS = 120;
     public static final float TENTACLE_DAMAGE=7,BEAM_DAMAGE=10;
     public static final float CHOMP_DAMAGE=9,ROCK_DAMAGE=9,FIREBALL_DAMAGE=9,ATOMIC_DAMAGE=1,TAIL_DAMAGE=5,SLASH_DAMAGE=5;
     public static final int CHOMP=0,TENTACLES=1,HOLY_BEAM=2,MOON_ROCKS=3,LUNAR_TIDE=4,ECLIPSE_BREATH=5,FIREBALLS=6,ATOMIC_BREATH=7,WARD=8,TAIL_WHIP=9,SLASH=10,COUNT=11;

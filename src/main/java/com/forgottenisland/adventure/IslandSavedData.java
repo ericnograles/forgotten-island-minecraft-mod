@@ -62,8 +62,13 @@ public final class IslandSavedData extends SavedData {
     public void markChunkBuilt(long pos) {builtChunks.add(pos);setDirty();}
     public boolean expanded(long pos){return expandedChunks.contains(pos);}
     public void markExpanded(long pos){expandedChunks.add(pos);setDirty();}
+    // @26 private static final net.minecraft.world.level.saveddata.SavedDataType<IslandSavedData> TYPE =
+        // @26 new net.minecraft.world.level.saveddata.SavedDataType<>(com.forgottenisland.ForgottenIsland.id("adventure"),
+            // @26 IslandSavedData::new, CompoundTag.CODEC.xmap(IslandSavedData::load, data -> data.save(new CompoundTag())));
     public static IslandSavedData get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(IslandSavedData::load, IslandSavedData::new, "forgottenisland_adventure");
+        return server.overworld().getDataStorage().computeIfAbsent(IslandSavedData::load, IslandSavedData::new, "forgottenisland_adventure"); // @120
+        // @neo return server.overworld().getDataStorage().computeIfAbsent(new SavedData.Factory<>(IslandSavedData::new,(tag,lookup)->load(tag)), "forgottenisland_adventure"); // @pre26
+        // @26 return server.overworld().getDataStorage().computeIfAbsent(TYPE);
     }
     public void link(UUID player, BlockPos center) { departures.put(player, center.immutable()); setDirty(); }
     public Optional<BlockPos> departure(UUID player) { return Optional.ofNullable(departures.get(player)); }
@@ -109,14 +114,16 @@ public final class IslandSavedData extends SavedData {
             data.restoreEncounter(boss,new EncounterState.Snapshot(stage,e.getInt("Ticks"),e.getInt("Attempt"),e.getInt("Phase"),e.getFloat("Health"),e.getFloat("MaxHealth"),e.hasUUID("Actor")?e.getUUID("Actor"):null,players,delivered,collected));
         }
         for(Tag t:tag.getList("TestArenas",Tag.TAG_COMPOUND)){
-            var e=(CompoundTag)t;var key=net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,new net.minecraft.resources.ResourceLocation(e.getString("Level")));
+            var e=(CompoundTag)t;var key=net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,new net.minecraft.resources.ResourceLocation(e.getString("Level"))); // @120
+            // @neo var e=(CompoundTag)t;var key=net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,net.minecraft.resources.ResourceLocation.parse(e.getString("Level")));
             var a=new Arena(e.getUUID("Id").toString(),BossKind.valueOf(e.getString("Kind")),key,BlockPos.of(e.getLong("Center")),e.getInt("Slot"),e.getBoolean("Direct"));
             data.tests.put(a.id(),a);
             var g=new HashMap<UUID,Integer>();var room=e.getCompound("Room");
             for(Tag guest:room.getList("Guests",Tag.TAG_COMPOUND)){var member=(CompoundTag)guest;g.put(member.getUUID("Id"),member.getInt("Attempt"));}
             data.interior(a.id()).restore(room.getInt("Attempt"),room.getInt("Crystals"),g);
         }
-        for(int i:tag.getIntArray("BuiltRooms"))data.builtRooms.add(i);
+        for(int i:tag.getIntArray("BuiltRooms"))data.builtRooms.add(i); // @pre26
+        // @26 for(int i:tag.getIntArray("BuiltRooms").orElseGet(()->new int[0]))data.builtRooms.add(i);
         for(Tag key:tag.getList("LegacyVictories",Tag.TAG_STRING))data.legacyVictories.add(key.getAsString());
         if(tag.getInt("Version")<3){
             for(var kind:BossKind.values()){
@@ -129,7 +136,9 @@ public final class IslandSavedData extends SavedData {
         data.setDirty(tag.getInt("Version")<3);
         return data;
     }
-    @Override public CompoundTag save(CompoundTag tag) {
+    @Override public CompoundTag save(CompoundTag tag) { // @120
+    // @neo @Override public CompoundTag save(CompoundTag tag, net.minecraft.core.HolderLookup.Provider lookup) { return save(tag); } // @pre26
+    // @neo public CompoundTag save(CompoundTag tag) {
         var links=new ListTag();
         departures.forEach((id,pos)->{var e=new CompoundTag();e.putUUID("Player",id);e.putLong("Center",pos.asLong());links.add(e);});
         tag.put("Departures",links);
@@ -163,7 +172,8 @@ public final class IslandSavedData extends SavedData {
             room.guests().forEach((id,attempt)->{var g=new CompoundTag();g.putUUID("Id",id);g.putInt("Attempt",attempt);members.add(g);});
             r.put("Guests",members);e.put("Room",r);arenas.add(e);
         }
-        tag.put("TestArenas",arenas);tag.putIntArray("BuiltRooms",new ArrayList<>(builtRooms));
+        tag.put("TestArenas",arenas);tag.putIntArray("BuiltRooms",new ArrayList<>(builtRooms)); // @pre26
+        // @26 tag.put("TestArenas",arenas);tag.putIntArray("BuiltRooms",builtRooms.stream().mapToInt(Integer::intValue).toArray());
         var history=new ListTag();for(String id:legacyVictories)history.add(StringTag.valueOf(id));tag.put("LegacyVictories",history);
         tag.putInt("Version",3);
         return tag;

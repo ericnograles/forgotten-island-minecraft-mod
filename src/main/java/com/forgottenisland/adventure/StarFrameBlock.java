@@ -14,7 +14,19 @@ import net.minecraft.world.phys.BlockHitResult;
 
 public final class StarFrameBlock extends Block {
     public StarFrameBlock(Properties p) {super(p);}
-    @Override public InteractionResult use(BlockState state,Level level,BlockPos center,Player player,InteractionHand hand,BlockHitResult hit) {
+    @Override public InteractionResult use(BlockState state,Level level,BlockPos center,Player player,InteractionHand hand,BlockHitResult hit) { // @120
+    // @neo @Override protected ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state, Level level, BlockPos center, Player player, InteractionHand hand, BlockHitResult hit) { // @pre26
+        // @neo var result = use(state,level,center,player,hand,hit); // @pre26
+        // @neo return switch (result) { // @pre26
+            // @neo case SUCCESS -> ItemInteractionResult.SUCCESS; // @pre26
+            // @neo case CONSUME -> ItemInteractionResult.CONSUME; // @pre26
+            // @neo case FAIL -> ItemInteractionResult.FAIL; // @pre26
+            // @neo default -> ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION; // @pre26
+        // @neo }; // @pre26
+    // @26 @Override protected InteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state, Level level, BlockPos center, Player player, InteractionHand hand, BlockHitResult hit) {
+        // @26 return use(state,level,center,player,hand,hit);
+    // @neo }
+    // @neo public InteractionResult use(BlockState state,Level level,BlockPos center,Player player,InteractionHand hand,BlockHitResult hit) {
         if(!player.getItemInHand(hand).is(Items.GLOW_INK_SAC)) return InteractionResult.PASS;
         if(level.isClientSide) return InteractionResult.SUCCESS;
         if(level.dimension()!=Level.OVERWORLD) return fail(player,"Build the entrance in the Overworld. The island already has a home portal.");

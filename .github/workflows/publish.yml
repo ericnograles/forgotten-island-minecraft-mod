@@ -1,0 +1,107 @@
+name: Distribute GitHub release
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+      dry_run:
+        type: boolean
+        default: true
+    secrets:
+      CURSEFORGE_TOKEN:
+        required: true
+      MODRINTH_TOKEN:
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published GitHub tag matching the selected workflow ref
+        required: true
+        type: string
+      dry_run:
+        description: Verify files without uploading
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stores-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  targets:
+    if: github.repository == 'ericnograles/forgotten-island-minecraft-mod'
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - id: plan
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          python3 tools/publishing/release.py check-tag
+          echo "matrix=$(python3 tools/publishing/matrix.py | jq -c '{include: [.include[] as $row | ("curseforge","modrinth") as $store | $row + {store: $store}]}')" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: targets
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.targets.outputs.matrix) }}
+    env:
+      RELEASE_TAG: ${{ inputs.tag }}
+      TARGET: ${{ matrix.id }}
+      STORE: ${{ matrix.store }}
+      CURSEFORGE_PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID }}
+      MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - id: release
+        name: Verify GitHub asset and check publication receipt
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/publishing/release.py prepare
+      - name: Check store credentials
+        if: ${{ !inputs.dry_run && steps.release.outputs.already_published != 'true' }}
+        env:
+          TOKEN: ${{ matrix.store == 'curseforge' && secrets.CURSEFORGE_TOKEN || matrix.store == 'modrinth' && secrets.MODRINTH_TOKEN || '' }}
+        run: test -n "$TOKEN" || { echo "Missing $STORE upload token"; exit 1; }
+      - name: Submit verified file
+        id: upload
+        if: ${{ !inputs.dry_run && steps.release.outputs.already_published != 'true' }}
+        uses: Kira-NT/mc-publish@c23376546a97f5ba7984e94445da359459b14419 # v3
+        with:
+          curseforge-id: ${{ matrix.store == 'curseforge' && vars.CURSEFORGE_PROJECT_ID || '' }}
+          curseforge-token: ${{ matrix.store == 'curseforge' && secrets.CURSEFORGE_TOKEN || '' }}
+          modrinth-id: ${{ matrix.store == 'modrinth' && vars.MODRINTH_PROJECT_ID || '' }}
+          modrinth-token: ${{ matrix.store == 'modrinth' && secrets.MODRINTH_TOKEN || '' }}
+          files: ${{ steps.release.outputs.jar }}
+          name: Forgotten Island ${{ steps.release.outputs.version }} - ${{ matrix.id }}
+          version: ${{ steps.release.outputs.version }}+${{ matrix.id }}
+          version-type: ${{ steps.release.outputs.release_type }}
+          changelog-file: build/store/changelog.md
+          loaders: ${{ matrix.loader }}
+          environment: 'client | server'
+          game-versions: ${{ matrix.minecraft }}
+          java: ${{ matrix.java }}
+          dependencies: ${{ matrix.loader == 'fabric' && 'fabric-api(required){modrinth:P7dR8mSH}{curseforge:306612}' || '' }}
+          retry-attempts: 1
+          fail-mode: fail
+      - name: Attach store receipt
+        if: ${{ !inputs.dry_run && steps.release.outputs.already_published != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FILE_ID: ${{ steps.upload.outputs.curseforge-version || steps.upload.outputs.modrinth-version }}
+        run: python3 tools/publishing/release.py record

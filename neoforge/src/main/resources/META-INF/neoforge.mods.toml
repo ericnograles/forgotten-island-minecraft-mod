@@ -1,0 +1,21 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="See LICENSE and docs/asset-licenses.md"
+[[mods]]
+modId="forgottenisland"
+version="${modVersion}"
+displayName="Forgotten Island: Wild Companions"
+authors="Forgotten Island mod contributors"
+description='''Whimsical companions inspired by Forgotten Island and Philippine folklore. An unofficial fan mod with original models, textures and sounds.'''
+[[dependencies.forgottenisland]]
+modId="neoforge"
+type="required"
+versionRange="[${loaderVersion},)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.forgottenisland]]
+modId="minecraft"
+type="required"
+versionRange="[${minecraft}]"
+ordering="NONE"
+side="BOTH"

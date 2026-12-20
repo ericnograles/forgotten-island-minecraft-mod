@@ -45,6 +45,10 @@ public final class BakunawaEggEntity extends BlockEntity {
         server.sendParticles(ParticleTypes.HEART,baby.getX(),baby.getY()+.5,baby.getZ(),12,.5,.4,.5,.03);
         level.playSound(null,pos,SoundEvents.TURTLE_EGG_HATCH,SoundSource.BLOCKS,1,.8f);
     }
-    @Override protected void saveAdditional(CompoundTag tag){super.saveAdditional(tag);tag.putInt("Incubated",incubated);if(owner!=null)tag.putUUID("Owner",owner);}
-    @Override public void load(CompoundTag tag){super.load(tag);incubated=Math.max(0,Math.min(HATCH_TICKS,tag.getInt("Incubated")));owner=tag.hasUUID("Owner")?tag.getUUID("Owner"):null;}
+    @Override protected void saveAdditional(CompoundTag tag){super.saveAdditional(tag);tag.putInt("Incubated",incubated);if(owner!=null)tag.putUUID("Owner",owner);} // @120
+    @Override public void load(CompoundTag tag){super.load(tag);incubated=Math.max(0,Math.min(HATCH_TICKS,tag.getInt("Incubated")));owner=tag.hasUUID("Owner")?tag.getUUID("Owner"):null;} // @120
+    // @neo @Override protected void saveAdditional(CompoundTag tag,net.minecraft.core.HolderLookup.Provider lookup){super.saveAdditional(tag,lookup);tag.putInt("Incubated",incubated);if(owner!=null)tag.putUUID("Owner",owner);} // @pre26
+    // @neo @Override protected void loadAdditional(CompoundTag tag,net.minecraft.core.HolderLookup.Provider lookup){super.loadAdditional(tag,lookup);incubated=Math.max(0,Math.min(HATCH_TICKS,tag.getInt("Incubated")));owner=tag.hasUUID("Owner")?tag.getUUID("Owner"):null;} // @pre26
+    // @26 @Override protected void saveAdditional(net.minecraft.world.level.storage.ValueOutput tag){super.saveAdditional(tag);tag.putInt("Incubated",incubated);if(owner!=null)tag.store("Owner",net.minecraft.core.UUIDUtil.CODEC,owner);}
+    // @26 @Override protected void loadAdditional(net.minecraft.world.level.storage.ValueInput tag){super.loadAdditional(tag);incubated=Math.max(0,Math.min(HATCH_TICKS,tag.getIntOr("Incubated",0)));owner=tag.read("Owner",net.minecraft.core.UUIDUtil.CODEC).isPresent()?tag.read("Owner",net.minecraft.core.UUIDUtil.CODEC).orElseThrow():null;}
 }

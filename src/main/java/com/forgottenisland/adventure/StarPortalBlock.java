@@ -13,7 +13,8 @@ import net.minecraft.world.phys.shapes.*;
 public final class StarPortalBlock extends Block {
     public StarPortalBlock(Properties p) {super(p);}
     @Override public VoxelShape getShape(BlockState s,BlockGetter l,BlockPos p,CollisionContext c) {return box(0,1,0,16,3,16);}
-    @Override public void entityInside(BlockState state,Level level,BlockPos pos,Entity entity) {
+    @Override public void entityInside(BlockState state,Level level,BlockPos pos,Entity entity) { // @pre26
+    // @26 @Override public void entityInside(BlockState state,Level level,BlockPos pos,Entity entity,net.minecraft.world.entity.InsideBlockEffectApplier effects,boolean precise) {
         if(entity instanceof ServerPlayer player && player.getY()>pos.getY()+.05 && player.getY()<pos.getY()+.85 && player.getDeltaMovement().y<0 && !player.isPassenger())
             IslandTravel.queue(player,pos);
     }

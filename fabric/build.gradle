@@ -1,0 +1,66 @@
+plugins {
+    id 'fabric-loom' version '1.7.4'
+}
+def matrix = new groovy.json.JsonSlurper().parse(file('../targets.json'))
+def platform = matrix.targets.find { it.id == 'fabric-1.20.1' }
+def smoke = providers.gradleProperty('smokeClient').isPresent()
+repositories { mavenCentral() }
+group = 'com.forgottenisland'
+version = matrix.version
+base { archivesName = "forgotten-island-${platform.id}" }
+java.toolchain.languageVersion = JavaLanguageVersion.of(platform.java)
+dependencies {
+    minecraft "com.mojang:minecraft:${platform.minecraft}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${platform.loaderVersion}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${platform.apiVersion}"
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+}
+test { useJUnitPlatform() }
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+sourceSets.test.java.srcDir '../src/test/java'
+apply from: 'shared.gradle'
+processResources {
+    inputs.properties([modVersion:project.version, platform:platform.toString(), smoke:smoke])
+    filesMatching('fabric.mod.json') {
+        expand(modVersion:project.version, loaderVersion:platform.loaderVersion, apiVersion:platform.apiVersion, minecraft:platform.minecraft)
+        if (smoke) filter { line -> line.replace('"com.forgottenisland.client.FabricClient"',
+            '"com.forgottenisland.client.FabricClient", "com.forgottenisland.client.ClientSmoke"') }
+    }
+    from('../src/main/resources') { exclude 'META-INF/**' }
+}
+
+// Only the test launch sees the flat world override and fabric-gametest entry points.
+apply from: '../gradle/test-preset.gradle'
+def fixtures = tasks.register('testFixturesMod', Jar) {
+    dependsOn 'testPreset'
+    destinationDirectory = layout.buildDirectory.dir('fixtures')
+    archiveFileName = 'test-world.jar'
+    from 'src/testWorld/resources'
+    from layout.buildDirectory.dir('testPreset')
+}
+loom {
+    accessWidenerPath = file("src/main/resources/forgottenisland.accesswidener")
+    runs {
+        gameTestServer {
+            server()
+            name "Game Test Server"
+            vmArg '-Dfabric-api.gametest'
+            vmArg "-Dfabric-api.gametest.report-file=${project.layout.buildDirectory.file('game-tests.xml').get().asFile}"
+            vmArg "-Dfabric.addMods=${fixtures.get().archiveFile.get().asFile}"
+            runDir "run-gametest"
+        }
+        client { runDir smoke ? "build/smoke-client" : "run" }
+    }
+}
+tasks.named('runGameTestServer') { dependsOn fixtures }
+tasks.withType(AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+jar {
+    from('../LICENSE')
+    doFirst {
+        if (smoke || !platform.release) throw new GradleException('Use the verified release configuration for player JARs')
+    }
+}

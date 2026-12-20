@@ -3,11 +3,20 @@ plugins {
     id 'net.minecraftforge.gradle' version '6.0.54'
 }
 group = 'com.forgottenisland'
-version = '0.6.0'
-base { archivesName = 'forgotten-island' }
-java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+def matrix = new groovy.json.JsonSlurper().parse(file('targets.json'))
+def platform = matrix.targets.find { it.id == 'forge-1.20.1' }
+version = matrix.version
+sourceSets.main.java.srcDir 'src/forge/java'
+processResources {
+    inputs.properties([modVersion: project.version, platform: platform.toString()])
+    filesMatching('META-INF/mods.toml') {
+        expand(modVersion: project.version, loaderVersion: platform.loaderVersion, minecraft: platform.minecraft)
+    }
+}
+base { archivesName = "forgotten-island-${platform.id}" }
+java.toolchain.languageVersion = JavaLanguageVersion.of(platform.java)
 minecraft {
-    mappings channel: 'official', version: '1.20.1'
+    mappings channel: 'official', version: platform.minecraft
     copyIdeResources = true
     runs {
         configureEach {
@@ -16,14 +25,14 @@ minecraft {
             property 'forge.enabledGameTestNamespaces', 'forgottenisland'
             mods { forgottenisland { source sourceSets.main } }
         }
-        client { }
+        client { if (project.hasProperty('smokeClient')) workingDirectory project.file('build/smoke-client') }
         server { workingDirectory project.file('run-server'); args '--nogui' }
         gameTestServer { workingDirectory project.file('run-gametest') }
     }
 }
 repositories { mavenCentral() }
 dependencies {
-    minecraft 'net.minecraftforge:forge:1.20.1-47.4.10'
+    minecraft "net.minecraftforge:forge:${platform.minecraft}-${platform.loaderVersion}"
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
 }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
@@ -38,4 +47,12 @@ jar {
     manifest.attributes('Specification-Title': 'Forgotten Island', 'Specification-Version': '1',
         'Implementation-Title': 'Forgotten Island', 'Implementation-Version': project.version)
     finalizedBy 'reobfJar'
+}
+
+if (providers.gradleProperty('smokeClient').isPresent()) {
+    sourceSets.main.java.srcDir 'src/smoke/java'
+}
+jar {
+    exclude '**/ClientSmoke*.class'
+    from('LICENSE')
 }

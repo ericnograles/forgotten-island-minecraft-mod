@@ -14,10 +14,12 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 /** Editable JSON skeletons; one texture atlas per species, authored in assets-src. */
-public class CreatureModel extends EntityModel<IslandCreature> {
+public class CreatureModel extends EntityModel<IslandCreature> { // @pre26
+// @26 public class CreatureModel extends EntityModel<CreatureState> {
     private final ModelPart root;
     private final Map<String,ModelPart> parts=new HashMap<>();
-    public CreatureModel(ModelPart root) {this.root=root; index("root",root);}
+    public CreatureModel(ModelPart root) {this.root=root; index("root",root);} // @pre26
+    // @26 public CreatureModel(ModelPart root) {super(root);this.root=root; index("root",root);}
     private void index(String name,ModelPart part) {
         parts.put(name,part);
         // Names are loaded from the skeleton separately because ModelPart children are private.
@@ -34,8 +36,10 @@ public class CreatureModel extends EntityModel<IslandCreature> {
         try(var reader=new InputStreamReader(Minecraft.getInstance().getResourceManager().getResourceOrThrow(ForgottenIsland.id("models/creature/"+modelId+".json")).open(),StandardCharsets.UTF_8)) {
             JsonObject model=JsonParser.parseReader(reader).getAsJsonObject();
             for(JsonElement element:model.getAsJsonArray("bones")) {
-                JsonObject bone=element.getAsJsonObject();String name=bone.get("name").getAsString();
-                String parent=bone.has("parent")?bone.get("parent").getAsString():"root";
+                JsonObject bone=element.getAsJsonObject();String name=bone.get("name").getAsString(); // @pre26
+                String parent=bone.has("parent")?bone.get("parent").getAsString():"root"; // @pre26
+                // @26 JsonObject bone=element.getAsJsonObject();String name=bone.get("name").getAsString();
+                // @26 String parent=bone.has("parent")?bone.get("parent").getAsString():"root";
                 JsonArray pivot=bone.getAsJsonArray("pivot"),rotation=bone.getAsJsonArray("rotation");
                 CubeListBuilder cubes=CubeListBuilder.create();
                 for(JsonElement boxElement:bone.getAsJsonArray("boxes")) {
@@ -60,7 +64,9 @@ public class CreatureModel extends EntityModel<IslandCreature> {
     private void x(String key,float x) {p(key).xRot+=x;}
     private void y(String key,float y) {p(key).yRot+=y;}
     private void z(String key,float z) {p(key).zRot+=z;}
-    @Override public void setupAnim(IslandCreature e,float limbSwing,float amount,float age,float yaw,float pitch) {
+    @Override public void setupAnim(IslandCreature e,float limbSwing,float amount,float age,float yaw,float pitch) { // @pre26
+    // @26 @Override public void setupAnim(CreatureState e) {
+        // @26 float limbSwing=e.walkAnimationPos, amount=e.walkAnimationSpeed, age=e.ageInTicks, yaw=e.yRot, pitch=e.xRot;
         root.getAllParts().forEach(ModelPart::resetPose);
         float walk=Mth.sin(limbSwing*.65f)*amount, idle=Mth.sin(age*.075f), act=e.activeTicks()>0?1:0;
         float celebrate=e.reactionTicks>0?Mth.sin(age*.7f)*.2f:0;
@@ -72,7 +78,8 @@ public class CreatureModel extends EntityModel<IslandCreature> {
                 x("head/jaw",act*(.24f+Mth.sin(age*.35f)*.12f));
                 String part="segment0";
                 for(int i=0;i<9;i++) {
-                    y(part,Mth.sin(age*(e.isInWater()?.16f:.09f)-i*.52f)*(.12f+amount*.08f)+Mth.clamp(Mth.wrapDegrees(e.getYRot()-e.yRotO),-15,15)*.007f);
+                    y(part,Mth.sin(age*(e.isInWater()?.16f:.09f)-i*.52f)*(.12f+amount*.08f)+Mth.clamp(Mth.wrapDegrees(e.getYRot()-e.yRotO),-15,15)*.007f); // @pre26
+                    // @26 y(part,Mth.sin(age*(e.isInWater()?.16f:.09f)-i*.52f)*(.12f+amount*.08f)+Math.clamp(Mth.wrapDegrees(e.turn),-15,15)*.007f);
                     x(part,Mth.sin(age*.08f-i*.45f)*.045f+(e.flying()?.018f:0));
                     if(i<8)part+="/segment"+(i+1);
                 }
@@ -164,7 +171,9 @@ public class CreatureModel extends EntityModel<IslandCreature> {
             }
         }
     }
-    @Override public void renderToBuffer(PoseStack stack,VertexConsumer vertices,int light,int overlay,float r,float g,float b,float a) {
-        root.render(stack,vertices,light,overlay,r,g,b,a);
-    }
+    @Override public void renderToBuffer(PoseStack stack,VertexConsumer vertices,int light,int overlay,float r,float g,float b,float a) { // @120
+        root.render(stack,vertices,light,overlay,r,g,b,a); // @120
+    // @neo @Override public void renderToBuffer(PoseStack stack,VertexConsumer vertices,int light,int overlay,int color) { // @pre26
+        // @neo root.render(stack,vertices,light,overlay,color); // @pre26
+    } // @pre26
 }

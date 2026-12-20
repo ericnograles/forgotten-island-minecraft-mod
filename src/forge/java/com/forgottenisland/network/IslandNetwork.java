@@ -8,6 +8,12 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import java.util.function.Supplier;
 
 public final class IslandNetwork {
+    public static void showMoonrise(net.minecraft.server.level.ServerPlayer player) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new Moonrise());
+    }
+    public static void sendToServer(Object message) {
+        CHANNEL.sendToServer(message);
+    }
     public static final SimpleChannel CHANNEL=NetworkRegistry.newSimpleChannel(ForgottenIsland.id("companions"),()->"2","2"::equals,"2"::equals);
     public record Request(int entityId, boolean secondary) {
         public static void encode(Request p,FriendlyByteBuf b) {b.writeVarInt(p.entityId);b.writeBoolean(p.secondary);}

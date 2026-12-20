@@ -9,7 +9,7 @@ import net.minecraft.sounds.*;
 import net.minecraft.world.effect.*;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.TickEvent; // @forge
 import net.minecraftforge.event.entity.EntityTravelToDimensionEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.EntityTeleportEvent;
@@ -47,7 +47,8 @@ public final class BakunawaStomach {
         if(fresh)for(var c:CRYSTALS)inside.setBlockAndUpdate(c.offset(dx,0,0),AdventureContent.STOMACH_CRYSTAL.get().defaultBlockState());
         transfer(p,inside,Vec3.atBottomCenterOf(ENTRY.offset(dx,0,0)).add(Math.min(3,stomach.guests().size()-1)*2,0,0));
         p.sendSystemMessage(Component.literal("SWALLOWED · Explore the ribs and break all three luminous crystals to escape together. /island home is emergency recovery only."));
-        p.playNotifySound(SoundEvents.ENDER_DRAGON_GROWL,SoundSource.HOSTILE,.7f,.5f);
+        p.playNotifySound(SoundEvents.ENDER_DRAGON_GROWL,SoundSource.HOSTILE,.7f,.5f); // @pre26
+        // @26 com.forgottenisland.Platform.sound(p,SoundEvents.ENDER_DRAGON_GROWL,SoundSource.HOSTILE,.7f,.5f);
     }
     static int floor(int z){return 64+Math.max(0,(z+24)/6);}
     public static void prepare(net.minecraft.server.MinecraftServer server){
@@ -75,7 +76,8 @@ public final class BakunawaStomach {
         int index=CRYSTALS.indexOf(pos.offset(-arena.slot()*96,0,0));var encounter=data.encounter(id);var stomach=data.interior(id);
         if(p.level().dimension()!=AdventureContent.STOMACH||index<0||!stomach.breakCrystal(p.getUUID(),index,encounter.attempt()))return false;
         data.setDirty();p.serverLevel().sendParticles(ParticleTypes.END_ROD,pos.getX()+.5,pos.getY()+.5,pos.getZ()+.5,60,1,1,1,.1);
-        p.serverLevel().playSound(null,pos,SoundEvents.AMETHYST_BLOCK_BREAK,SoundSource.BLOCKS,1,.6f);
+        p.serverLevel().playSound(null,pos,SoundEvents.AMETHYST_BLOCK_BREAK,SoundSource.BLOCKS,1,.6f); // @pre26
+        // @26 p.level().playSound(null,pos,SoundEvents.AMETHYST_BLOCK.breakSound().orElseThrow().value(),SoundSource.BLOCKS,1,.6f);
         int remaining=Integer.bitCount(stomach.crystals());
         for(var guest:p.serverLevel().players())if(stomach.contains(guest.getUUID()))guest.sendSystemMessage(Component.literal(remaining==0?"The last crystal shatters. Bakunawa ejects you!":remaining+" crystals remain. Follow the rising floor through the ribs."));
         return true;
@@ -84,12 +86,14 @@ public final class BakunawaStomach {
     public static void forget(ServerPlayer p){var data=IslandSavedData.get(p.server);String id=id(p);if(data.arena(id)!=null)data.interior(id).remove(p.getUUID());p.getPersistentData().remove(RETURN);data.setDirty();}
     static void transfer(ServerPlayer p,ServerLevel target,Vec3 at){
         TRANSFERRING.add(p.getUUID());
-        try{p.stopRiding();p.fallDistance=0;p.setDeltaMovement(Vec3.ZERO);p.teleportTo(target,at.x,at.y,at.z,target.dimension()==AdventureContent.STOMACH?0:180,0);p.connection.resetPosition();}
+        try{p.stopRiding();p.fallDistance=0;p.setDeltaMovement(Vec3.ZERO);p.teleportTo(target,at.x,at.y,at.z,target.dimension()==AdventureContent.STOMACH?0:180,0);p.connection.resetPosition();} // @pre26
+        // @26 try{p.stopRiding();p.fallDistance=0;p.setDeltaMovement(Vec3.ZERO);p.teleportTo(target,at.x,at.y,at.z,java.util.Set.of(),target.dimension()==AdventureContent.STOMACH?0:180,0,false);p.connection.resetPosition();}
         finally{TRANSFERRING.remove(p.getUUID());}
     }
     private static void eject(ServerPlayer p){
         var marker=p.getPersistentData().getCompound(RETURN);
-        var key=marker.contains("Level")?net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,new net.minecraft.resources.ResourceLocation(marker.getString("Level"))):AdventureContent.ISLAND;
+        var key=marker.contains("Level")?net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,new net.minecraft.resources.ResourceLocation(marker.getString("Level"))):AdventureContent.ISLAND; // @120
+        // @neo var key=marker.contains("Level")?net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,net.minecraft.resources.ResourceLocation.parse(marker.getString("Level"))):AdventureContent.ISLAND;
         var island=p.server.getLevel(key);if(island==null){IslandTravel.home(p);return;}
         var origin=marker.contains("Shore")?BlockPos.of(marker.getLong("Shore")):BossKind.BAKUNAWA.center.offset(0,0,45);
         IslandWorld.initialize(island,island.getChunk(origin.getX()>>4,origin.getZ()>>4));
@@ -107,10 +111,15 @@ public final class BakunawaStomach {
         p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,60,4,false,false));
         island.sendParticles(ParticleTypes.CLOUD,p.getX(),p.getY()+1,p.getZ(),80,2,1,2,.12);
         for(int i=0;i<24;i++)island.sendParticles(ParticleTypes.END_ROD,origin.getX()+.5,origin.getY()+6-i*.15,origin.getZ()-20+i*.85,2,.2,.2,.2,.02);
-        p.playNotifySound(SoundEvents.ENDER_DRAGON_FLAP,SoundSource.HOSTILE,1,.7f);
+        p.playNotifySound(SoundEvents.ENDER_DRAGON_FLAP,SoundSource.HOSTILE,1,.7f); // @pre26
+        // @26 com.forgottenisland.Platform.sound(p,SoundEvents.ENDER_DRAGON_FLAP,SoundSource.HOSTILE,1,.7f);
     }
-    @SubscribeEvent public static void tick(TickEvent.PlayerTickEvent e){
-        if(e.phase!=TickEvent.Phase.END||!(e.player instanceof ServerPlayer p)||!p.isAlive())return;
+    @SubscribeEvent public static void tick(TickEvent.PlayerTickEvent e){ // @forge
+        if(e.phase!=TickEvent.Phase.END||!(e.player instanceof ServerPlayer p)||!p.isAlive())return; // @forge
+    // @fabric public static void tick(net.minecraft.world.entity.player.Player e){
+        // @fabric if(!(e instanceof ServerPlayer p)||!p.isAlive())return;
+    // @neo @SubscribeEvent public static void tick(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post e){
+        // @neo if(!(e.getEntity() instanceof ServerPlayer p)||!p.isAlive())return;
         var data=IslandSavedData.get(p.server);String id=id(p);var arena=data.arena(id);
         if(arena==null){if(p.level().dimension()==AdventureContent.STOMACH)eject(p);return;}
         var s=data.encounter(id);var stomach=data.interior(id);int dx=arena.slot()*96;
@@ -122,22 +131,30 @@ public final class BakunawaStomach {
         if(p.getY()<63||p.getY()>96||Math.pow((p.getX()-dx)/23,2)+Math.pow(p.getZ()/33,2)>1.03)transfer(p,p.serverLevel(),Vec3.atBottomCenterOf(ENTRY.offset(dx,0,0)));
         if(p.tickCount%80==0){
             p.displayClientMessage(Component.literal("INSIDE BAKUNAWA · "+Integer.bitCount(stomach.crystals())+" crystals remain · follow the rising floor"),true);
-            p.playNotifySound(SoundEvents.WARDEN_HEARTBEAT,SoundSource.AMBIENT,.5f,.65f);
+            p.playNotifySound(SoundEvents.WARDEN_HEARTBEAT,SoundSource.AMBIENT,.5f,.65f); // @pre26
+            // @26 com.forgottenisland.Platform.sound(p,SoundEvents.WARDEN_HEARTBEAT,SoundSource.AMBIENT,.5f,.65f);
         }
     }
-    @SubscribeEvent public static void breaking(BlockEvent.BreakEvent e){
-        if(e.getLevel() instanceof ServerLevel l&&l.dimension()==AdventureContent.STOMACH&&e.getPlayer() instanceof ServerPlayer p){
-            if(!e.getState().is(AdventureContent.STOMACH_CRYSTAL.get())||!crystal(p,e.getPos()))e.setCanceled(true);
-        }
+    @SubscribeEvent public static void breaking(BlockEvent.BreakEvent e){ // @fml // @pre26
+    // @26 @SubscribeEvent public static void breaking(net.neoforged.neoforge.event.level.block.BreakBlockEvent e){
+        if(e.getLevel() instanceof ServerLevel l&&l.dimension()==AdventureContent.STOMACH&&e.getPlayer() instanceof ServerPlayer p){ // @fml
+            if(!e.getState().is(AdventureContent.STOMACH_CRYSTAL.get())||!crystal(p,e.getPos()))e.setCanceled(true); // @fml
+        } // @fml
+    // @fabric public static boolean mayBreak(ServerPlayer p,BlockPos pos) {
+        // @fabric return p.level().dimension()!=AdventureContent.STOMACH||
+            // @fabric p.level().getBlockState(pos).is(AdventureContent.STOMACH_CRYSTAL.get())&&crystal(p,pos);
     }
-    @SubscribeEvent public static void placing(BlockEvent.EntityPlaceEvent e){if(e.getLevel() instanceof ServerLevel l&&l.dimension()==AdventureContent.STOMACH)e.setCanceled(true);}
-    @SubscribeEvent public static void useBlock(PlayerInteractEvent.RightClickBlock e){if(e.getLevel().dimension()==AdventureContent.STOMACH)e.setCanceled(true);}
-    @SubscribeEvent public static void teleport(EntityTeleportEvent e){
-        // Operator commands remain available for recovery and assisted testing; teleport items do not.
-        if(e instanceof EntityTeleportEvent.TeleportCommand&&e.getEntity() instanceof ServerPlayer p&&p.hasPermissions(2))return;
-        if(e.getEntity().level().dimension()==AdventureContent.STOMACH)e.setCanceled(true);
+    @SubscribeEvent public static void placing(BlockEvent.EntityPlaceEvent e){if(e.getLevel() instanceof ServerLevel l&&l.dimension()==AdventureContent.STOMACH)e.setCanceled(true);} // @fml
+    @SubscribeEvent public static void useBlock(PlayerInteractEvent.RightClickBlock e){if(e.getLevel().dimension()==AdventureContent.STOMACH)e.setCanceled(true);} // @fml
+    @SubscribeEvent public static void teleport(EntityTeleportEvent e){ // @fml
+        // Operator commands remain available for recovery and assisted testing; teleport items do not. // @fml
+        if(e instanceof EntityTeleportEvent.TeleportCommand&&e.getEntity() instanceof ServerPlayer p&&p.hasPermissions(2))return; // @fml // @pre26
+        // @26 if(e instanceof EntityTeleportEvent.TeleportCommand&&e.getEntity() instanceof ServerPlayer p&&p.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER))return;
+        if(e.getEntity().level().dimension()==AdventureContent.STOMACH)e.setCanceled(true); // @fml
+    // @fabric public static boolean blocked(ServerPlayer p){
+        // @fabric return p.level().dimension()==AdventureContent.STOMACH&&!TRANSFERRING.contains(p.getUUID());
     }
-    @SubscribeEvent public static void dimension(EntityTravelToDimensionEvent e){if(e.getEntity() instanceof ServerPlayer p&&p.level().dimension()==AdventureContent.STOMACH&&!TRANSFERRING.contains(p.getUUID()))e.setCanceled(true);}
-    @SubscribeEvent public static void died(LivingDeathEvent e){if(e.getEntity() instanceof ServerPlayer p)forget(p);}
+    @SubscribeEvent public static void dimension(EntityTravelToDimensionEvent e){if(e.getEntity() instanceof ServerPlayer p&&p.level().dimension()==AdventureContent.STOMACH&&!TRANSFERRING.contains(p.getUUID()))e.setCanceled(true);} // @fml
+    @SubscribeEvent public static void died(LivingDeathEvent e){if(e.getEntity() instanceof ServerPlayer p)forget(p);} // @fml
     private BakunawaStomach(){}
 }

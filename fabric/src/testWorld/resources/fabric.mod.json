@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "forgottenisland_tests",
+  "name": "Forgotten Island GameTests",
+  "version": "1.0.0",
+  "entrypoints": {
+    "fabric-gametest": [
+      "com.forgottenisland.IslandGameTests",
+      "com.forgottenisland.adventure.AdventureGameTests",
+      "com.forgottenisland.adventure.HighlandGameTests",
+      "com.forgottenisland.adventure.Tranche4GameTests",
+      "com.forgottenisland.adventure.TrancheGameTests"
+    ]
+  }
+}

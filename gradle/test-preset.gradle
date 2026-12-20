@@ -1,0 +1,19 @@
+// GameTestServer builds a flat preset against an empty level-stem registry.
+// Add the actual dimension definitions to that preset for the test process only.
+tasks.register('testPreset') {
+    def definitions = fileTree('../src/main/resources/data/forgottenisland/dimension') { include '*.json' }
+    inputs.files(definitions)
+    def name = project.findProperty('modern') ? 'flat_all_dimensions' : 'flat'
+    def output = layout.buildDirectory.file("testPreset/data/minecraft/worldgen/world_preset/${name}.json")
+    outputs.file(output)
+    doLast {
+        def dimensions = ['minecraft:overworld': [type: 'minecraft:overworld', generator: [
+            type: 'minecraft:flat', settings: [biome: 'minecraft:plains', lakes: false, features: false,
+                layers: [[block:'minecraft:bedrock',height:1], [block:'minecraft:dirt',height:2],
+                         [block:'minecraft:grass_block',height:1]], structure_overrides: []]]]]
+        definitions.files.sort().each { f ->
+            dimensions['forgottenisland:' + f.name.take(f.name.size() - 5)] = new groovy.json.JsonSlurper().parse(f)
+        }
+        output.get().asFile.text = groovy.json.JsonOutput.toJson([dimensions:dimensions])
+    }
+}

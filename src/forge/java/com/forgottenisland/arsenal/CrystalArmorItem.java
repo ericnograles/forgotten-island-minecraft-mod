@@ -22,14 +22,14 @@ public final class CrystalArmorItem extends ArmorItem {
         public float getKnockbackResistance(){return .1f;}
     };
     public CrystalArmorItem(Type type){super(MATERIAL,type,new Item.Properties().fireResistant().rarity(Rarity.EPIC));}
-    @Override public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer){
-        consumer.accept(new net.minecraftforge.client.extensions.common.IClientItemExtensions(){
-            @Override public net.minecraft.client.model.HumanoidModel<?> getHumanoidArmorModel(LivingEntity entity,ItemStack stack,EquipmentSlot slot,net.minecraft.client.model.HumanoidModel<?> original){
-                return com.forgottenisland.client.CrystalArmorModel.fitted(slot,original);
-            }
-        });
-    }
-    @Override public String getArmorTexture(ItemStack stack,Entity entity,EquipmentSlot slot,String type){return "forgottenisland:textures/models/armor/crystal_layer_"+(slot==EquipmentSlot.LEGS?2:1)+".png";}
+    @Override public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer){ // @fml
+        consumer.accept(new net.minecraftforge.client.extensions.common.IClientItemExtensions(){ // @fml
+            @Override public net.minecraft.client.model.HumanoidModel<?> getHumanoidArmorModel(LivingEntity entity,ItemStack stack,EquipmentSlot slot,net.minecraft.client.model.HumanoidModel<?> original){ // @fml
+                return com.forgottenisland.client.CrystalArmorModel.fitted(slot,original); // @fml
+            } // @fml
+        }); // @fml
+    } // @fml
+    @Override public String getArmorTexture(ItemStack stack,Entity entity,EquipmentSlot slot,String type){return "forgottenisland:textures/models/armor/crystal_layer_"+(slot==EquipmentSlot.LEGS?2:1)+".png";} // @fml
     @Override public void appendHoverText(ItemStack stack,@Nullable Level level,List<Component> lines,TooltipFlag flag){
         lines.add(Component.literal("Crystal armor strength: "+strength(getType())));
         lines.add(Component.literal("Uses full strength beyond the normal attribute cap."));

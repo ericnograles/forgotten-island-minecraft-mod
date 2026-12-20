@@ -8,12 +8,16 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.util.Mth;
 
 /** Separate animations on the existing authored skeleton; companion animations remain untouched. */
-public final class BossModel extends EntityModel<IslandBoss> {
+public final class BossModel extends EntityModel<IslandBoss> { // @pre26
+// @26 public final class BossModel extends EntityModel<BossState> {
     public static ModelLayerLocation layer(BossKind kind){return new ModelLayerLocation(com.forgottenisland.ForgottenIsland.id(kind.id),"main");}
     private final ModelPart root;
-    public BossModel(ModelPart root){this.root=root;}
+    public BossModel(ModelPart root){this.root=root;} // @pre26
+    // @26 public BossModel(ModelPart root){super(root);this.root=root;}
     private ModelPart p(String path){ModelPart part=root.getChild("body_root");for(String s:path.split("/"))part=part.getChild(s);return part;}
-    @Override public void setupAnim(IslandBoss boss,float swing,float amount,float age,float yaw,float pitch) {
+    @Override public void setupAnim(IslandBoss boss,float swing,float amount,float age,float yaw,float pitch) { // @pre26
+    // @26 @Override public void setupAnim(BossState boss) {
+        // @26 float age=boss.ageInTicks;
         root.getAllParts().forEach(part->{part.resetPose();part.xScale=part.yScale=part.zScale=1;});
         var base=root.getChild("body_root");float t=boss.clock();
         if(boss.kind==BossKind.MANANG) {
@@ -33,8 +37,10 @@ public final class BossModel extends EntityModel<IslandBoss> {
         } else animateBakunawa(boss,age);
     }
     private void at(ModelPart part,net.minecraft.world.phys.Vec3 offset){part.x=(float)(offset.x*16/9);part.y=(float)(-offset.y*16/9);part.z=(float)(-offset.z*16/9);}
-    private void animateBakunawa(IslandBoss boss,float age){
-        float partial=Mth.clamp(age-boss.tickCount,0,1),tick=boss.localClock()+partial,scene=boss.clock()+partial;
+    private void animateBakunawa(IslandBoss boss,float age){ // @pre26
+        float partial=Mth.clamp(age-boss.tickCount,0,1),tick=boss.localClock()+partial,scene=boss.clock()+partial; // @pre26
+    // @26 private void animateBakunawa(BossState boss,float age){
+        // @26 float partial=boss.partial,tick=boss.localClock()+partial,scene=boss.clock()+partial;
         var head=p("head");at(head,boss.headPoint(partial).subtract(boss.position()));
         boolean defeat=boss.stage()==EncounterState.Stage.DEFEAT;
         double split=defeat?BakunawaMoves.smooth((scene-75)/45.0):0;
@@ -89,5 +95,6 @@ public final class BossModel extends EntityModel<IslandBoss> {
             wing.getChild("wingtip_"+end).zRot+=side*(.12f+Mth.sin(age*.10f-.9f)*.22f);
         }
     }
-    @Override public void renderToBuffer(PoseStack pose,VertexConsumer v,int light,int overlay,float r,float g,float b,float alpha){root.render(pose,v,light,overlay,r,g,b,alpha);}
+    @Override public void renderToBuffer(PoseStack pose,VertexConsumer v,int light,int overlay,float r,float g,float b,float alpha){root.render(pose,v,light,overlay,r,g,b,alpha);} // @120
+    // @neo @Override public void renderToBuffer(PoseStack pose,VertexConsumer v,int light,int overlay,int color){root.render(pose,v,light,overlay,color);} // @pre26
 }

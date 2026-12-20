@@ -1,0 +1,53 @@
+// Keep Forge sources valid Java. Stage the NeoForge API names before applying
+// any additional Minecraft-version changes. Shared gameplay remains in Java.
+def modern = project.ext.modern
+def sharedSources = tasks.register('sharedSources', Sync) {
+    from('../src/main/java') { include '**/*.java' }
+    from('src/main/java') { include '**/*.java' }
+    if (providers.gradleProperty("smokeClient").isPresent()) from("../src/smoke/java")
+    into(layout.buildDirectory.dir('generated/shared'))
+    filteringCharset = 'UTF-8'
+    inputs.property('modern', modern)
+    filter { String line ->
+        if (line.endsWith(' // @forge') || line.endsWith(' // @120') || line.stripLeading().startsWith('// @fabric ')) return null
+        line = line.replace(' // @fml', '')
+        if (line.stripLeading().startsWith('// @26 ')) return modern ? line : null
+        if (!modern) line = line.replace(' // @pre26', '')
+        if (line.stripLeading().startsWith('// @neo ')) return line.replaceFirst('// @neo ', '')
+        line.replace('net.minecraftforge.api.distmarker.', 'net.neoforged.api.distmarker.')
+            .replace('net.minecraftforge.fml.', 'net.neoforged.fml.')
+            .replace('net.minecraftforge.eventbus.api.', 'net.neoforged.bus.api.')
+            .replace('net.minecraftforge.', 'net.neoforged.neoforge.')
+            .replace('ForgeConfigSpec', 'ModConfigSpec')
+            .replace('Mod.EventBusSubscriber', 'net.neoforged.fml.common.EventBusSubscriber')
+    }
+}
+
+def python = providers.gradleProperty('python').getOrElse('python3')
+if (modern) {
+    def modernSources = tasks.register('modernSources', Exec) {
+        dependsOn sharedSources
+        def shared = layout.buildDirectory.dir('generated/shared').get().asFile
+        def bindings = file('src/26.4.1/java')
+        def dest = layout.buildDirectory.dir('generated/modern').get().asFile
+        inputs.dir(shared)
+        inputs.dir(bindings)
+        inputs.file('../tools/modern_sources.py')
+        outputs.dir(dest)
+        doFirst { project.delete(dest) }
+        commandLine python, '../tools/modern_sources.py', shared, bindings, dest
+    }
+    sourceSets.main.java.setSrcDirs([modernSources])
+} else {
+    sourceSets.main.java.setSrcDirs([sharedSources])
+}
+
+def versionedResources = tasks.register('versionedResources', Exec) {
+    def dest = layout.buildDirectory.dir('generated/pack').get().asFile
+    inputs.dir('../src/main/resources')
+    inputs.files('../tools/publishing/resources.py', '../targets.json', '../src/main/java/com/forgottenisland/entity/Species.java')
+    outputs.dir(dest)
+    doFirst { project.delete(dest) }
+    commandLine python, '../tools/publishing/resources.py', project.ext.targetId, dest
+}
+sourceSets.main.resources.srcDir versionedResources

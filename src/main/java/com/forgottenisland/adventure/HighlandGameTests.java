@@ -18,6 +18,52 @@ import java.util.*;
 @GameTestHolder(ForgottenIsland.ID)
 @PrefixGameTestTemplate(false)
 public class HighlandGameTests {
+    @GameTest(template="empty",timeoutTicks=1200)
+    public static void rocketRequiresPursuitAndLandsInALunarEncounter(GameTestHelper h) {
+        var level = h.getLevel();
+        var pilot = TestPlayers.player(level,"MoonPilot");
+        pilot.setPos(h.absolutePos(new BlockPos(2,200,2)).getCenter()); // @pre26
+        // @26 pilot.setPos(net.minecraft.world.phys.Vec3.atCenterOf(h.absolutePos(new BlockPos(2,200,2))));
+        var rocket = new ItemStack(AdventureContent.MOON_ROCKET.get());
+        pilot.setItemInHand(InteractionHand.MAIN_HAND,rocket);
+        rocket.use(level,pilot,InteractionHand.MAIN_HAND);
+        h.assertTrue(!pilot.isPassenger() && rocket.getCount()==1,"Unauthorized flight consumed the rocket");
+
+        var boss = AdventureContent.BAKUNAWA_BOSS.get().create(level);
+        var fight = new EncounterState();
+        fight.start(400,List.of(pilot.getUUID()),boss.getUUID());
+        fight.tick(1,1);
+        boss.sync(fight);
+        MoonPursuit.defeated(new net.minecraftforge.event.entity.living.LivingDeathEvent(pilot,pilot.damageSources().mobAttack(boss))); // @fml
+        // @fabric MoonPursuit.defeated(pilot,pilot.damageSources().mobAttack(boss));
+        h.assertTrue(MoonPursuit.canFly(pilot),"Defeat did not unlock pursuit");
+        rocket.use(level,pilot,InteractionHand.MAIN_HAND);
+        h.assertTrue(pilot.getVehicle() instanceof MoonRocket && rocket.isEmpty(),"Open-sky launch failed");
+        for(int i=0; i<180 && pilot.getVehicle() instanceof MoonRocket ship; i++) ship.tick();
+        h.assertTrue(pilot.level().dimension()==AdventureContent.MOON && !pilot.isPassenger(),"Pilot did not land");
+        h.assertTrue(!MoonPursuit.canFly(pilot),"Landing did not clear pursuit");
+        var data = IslandSavedData.get(level.getServer());
+        var arena = data.tests.values().stream().filter(a -> a.lunar()
+            && data.encounter(a.id()).participants().contains(pilot.getUUID())).findFirst().orElseThrow();
+        var moon = pilot.serverLevel();
+        var chunk = new ChunkPos(arena.center());
+        moon.setChunkForced(chunk.x,chunk.z,true);
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(moon.areEntitiesLoaded(chunk.toLong()),
+                "Waiting for the lunar basin entity chunk"))
+            .thenExecute(() -> {
+                try {
+                    var actor = moon.getEntity(data.encounter(arena.id()).actor());
+                    h.assertTrue(actor instanceof IslandBoss serpent && serpent.lunar(),"Lunar boss did not spawn");
+                    actor.discard();
+                } finally {
+                    data.removeTest(arena);
+                    pilot.discard();
+                    boss.discard();
+                    moon.setChunkForced(chunk.x,chunk.z,false);
+                }
+            }).thenSucceed();
+    }
+
     @GameTest(template="empty")
     public static void lunarRematchesSurviveReloadAndWaitForAPlayerStrike(GameTestHelper h) {
         var data = new IslandSavedData();
@@ -62,7 +108,7 @@ public class HighlandGameTests {
     }
     @GameTest(template="empty",timeoutTicks=100)
     public static void bothFormsKeepSwordDifferencesAndMeleeReach(GameTestHelper h){
-        var level=h.getLevel();var p=Tranche4GameTests.player(level,"Reach");
+        var level=h.getLevel();var p=TestPlayers.player(level,"Reach");
         var data=IslandSavedData.get(level.getServer());
         var at=h.absolutePos(new BlockPos(1,160,1));var a=data.addTest(BossKind.BAKUNAWA,level.dimension(),at,false);
         var boss=AdventureContent.BAKUNAWA_BOSS.get().create(level);boss.bind(a);boss.moveTo(Vec3.atBottomCenterOf(at));
@@ -86,7 +132,7 @@ public class HighlandGameTests {
     }
     @GameTest(template="empty",timeoutTicks=100)
     public static void eggRejectsAndCreatesIndependentRoosts(GameTestHelper h){
-        var l=h.getLevel();var data=IslandSavedData.get(l.getServer());var p=Tranche4GameTests.player(l,"Roost");p.setGameMode(GameType.CREATIVE);
+        var l=h.getLevel();var data=IslandSavedData.get(l.getServer());var p=TestPlayers.player(l,"Roost");p.setGameMode(GameType.CREATIVE);
         var ground=h.absolutePos(new BlockPos(0,175,0));for(int x=-10;x<=10;x++)for(int z=-10;z<=10;z++)l.setBlockAndUpdate(ground.offset(x,0,z),Blocks.STONE.defaultBlockState());
         for(var egg:AdventureContent.BOSS_EGGS){
             var stack=new ItemStack(egg.get());var item=(BossEggItem)egg.get();p.setItemInHand(InteractionHand.MAIN_HAND,stack);
@@ -107,12 +153,14 @@ public class HighlandGameTests {
     }
     @GameTest(template="empty",timeoutTicks=100)
     public static void stormDischargesOnceAndMissesDodgingPlayer(GameTestHelper h){
-        var l=h.getLevel();var p=Tranche4GameTests.player(l,"Storm");var q=Tranche4GameTests.player(l,"Dodge");
+        var l=h.getLevel();var p=TestPlayers.player(l,"Storm");var q=TestPlayers.player(l,"Dodge");
         var at=h.absolutePos(new BlockPos(1,165,1));var boss=AdventureContent.BAKUNAWA_BOSS.get().create(l);
         boss.bind(new Arena("probe",BossKind.BAKUNAWA,l.dimension(),at,1,true));boss.moveTo(Vec3.atBottomCenterOf(at));
-        var tag=new CompoundTag();boss.saveWithoutId(tag);tag.putFloat("AimX",at.getX()+.5f);tag.putFloat("AimZ",at.getZ()+.5f);boss.readAdditionalSaveData(tag);
+        var tag=new CompoundTag();boss.saveWithoutId(tag);tag.putFloat("AimX",at.getX()+.5f);tag.putFloat("AimZ",at.getZ()+.5f);boss.readAdditionalSaveData(tag); // @pre26
+        // @26 var tag=com.forgottenisland.ModernTests.save(boss);tag.putFloat("AimX",at.getX()+.5f);tag.putFloat("AimZ",at.getZ()+.5f);boss.readAdditionalSaveData(com.forgottenisland.ModernTests.read(boss.level(),tag));
         for(int attack:new int[]{11,12}){
-            var b=AdventureContent.BAKUNAWA_BOSS.get().create(l);b.readAdditionalSaveData(tag);
+            var b=AdventureContent.BAKUNAWA_BOSS.get().create(l);b.readAdditionalSaveData(tag); // @pre26
+            // @26 var b=AdventureContent.BAKUNAWA_BOSS.get().create(l,net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);b.readAdditionalSaveData(com.forgottenisland.ModernTests.read(b.level(),tag));
             b.sync(EncounterState.restore(new EncounterState.Snapshot(EncounterState.Stage.COMBAT,(attack-11)*185+60,1,2,500,500,b.getUUID(),Set.of(p.getUUID(),q.getUUID()),Set.of(),Set.of())));
             p.setPos(b.aim());q.setPos(b.aim().add(9,0,5));p.setHealth(20);p.invulnerableTime=0;
             b.bakunawaCombat(l,List.of(p,q),60,attack);p.invulnerableTime=0;b.bakunawaCombat(l,List.of(p,q),60,attack);

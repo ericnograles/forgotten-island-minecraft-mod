@@ -1,0 +1,61 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev' version '2.0.151'
+}
+def matrix = new groovy.json.JsonSlurper().parse(file('../targets.json'))
+def selected = providers.gradleProperty('target').getOrElse('neoforge-1.21.1')
+def platform = matrix.targets.find { it.id == selected && it.loader == 'neoforge' }
+if (!platform) throw new GradleException("Unknown NeoForge target: $selected")
+ext.modern = platform.minecraft == '26.4.1'
+ext.targetId = selected
+layout.buildDirectory = file("build/$selected")
+group = 'com.forgottenisland'
+version = matrix.version
+base { archivesName = "forgotten-island-$selected" }
+java.toolchain.languageVersion = JavaLanguageVersion.of(platform.java)
+if (!platform.release) {
+    tasks.named('jar') {
+        doFirst { throw new GradleException("Port in development. No player JAR for $selected") }
+    }
+}
+apply from: '../gradle/test-preset.gradle'
+sourceSets { testWorld { resources.srcDir(layout.buildDirectory.dir('testPreset')) } }
+tasks.named('processTestWorldResources') { dependsOn "testPreset" }
+
+neoForge {
+    version = platform.loaderVersion
+    mods {
+        forgottenisland { sourceSet(sourceSets.main) }
+        withTestWorld { sourceSet(sourceSets.main); sourceSet(sourceSets.testWorld) }
+    }
+    runs {
+        client { client() }
+        server { server(); programArgument '--nogui' }
+        gameTestServer {
+            type = 'gameTestServer'
+            if (project.ext.modern) { programArgument '--tests'; programArgument 'forgottenisland:*' }
+        }
+        configureEach {
+            loadedMods = [name == 'gameTestServer' ? neoForge.mods.withTestWorld : neoForge.mods.forgottenisland]
+            gameDirectory = providers.gradleProperty('smokeClient').isPresent() ? layout.buildDirectory.dir('smoke-client') : file("run/$selected/$name")
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'forgottenisland'
+        }
+    }
+}
+repositories { mavenCentral() }
+dependencies { testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'; testRuntimeOnly 'org.junit.platform:junit-platform-launcher' }
+test { useJUnitPlatform() }
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.compilerArgs += ['-Xmaxerrs','1000'] }
+sourceSets.test.java.srcDir '../src/test/java'
+apply from: 'shared.gradle'
+processResources {
+    inputs.properties([modVersion: project.version, target: selected, platform: platform.toString()])
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand(modVersion: project.version, loaderVersion: platform.loaderVersion, minecraft: platform.minecraft)
+    }
+}
+
+jar {
+    exclude '**/ClientSmoke*.class'
+    from('../LICENSE')
+}

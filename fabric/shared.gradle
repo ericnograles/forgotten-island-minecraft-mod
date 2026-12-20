@@ -1,0 +1,25 @@
+// Stage the common 1.20.1 sources with Fabric entry points and API names.
+// Keep platform-specific behavior in Java, alongside the corresponding hook.
+def sharedSources = tasks.register('sharedSources', Sync) {
+    from('../src/main/java') {
+        exclude '**/IslandConfig.java', '**/AdventureClientConfig.java'
+    }
+    from('../src/forge/java') { exclude '**/network/**' }
+    if (providers.gradleProperty('smokeClient').isPresent()) from('../src/smoke/java')
+    into layout.buildDirectory.dir('generated/shared')
+    filteringCharset = 'UTF-8'
+    filter { String line ->
+        def trimmed = line.stripLeading()
+        if (trimmed.startsWith('// @fabric ')) return line.replaceFirst('// @fabric ', '')
+        if (['// @neo ', '// @26 ', 'import net.minecraftforge.', '@Mod(', '@Mod.EventBusSubscriber(',
+             '@GameTestHolder(', '@PrefixGameTestTemplate('].any { trimmed.startsWith(it) }) return null
+        line = line.replace(' // @pre26', '').replace(' // @120', '')
+        if (line.endsWith(' // @forge') || line.endsWith(' // @fml')) return null
+        line.replaceAll(/@SubscribeEvent(?:\([^)]*\))? ?/, '')
+            .replace('template="empty"', 'template="forgottenisland:empty"')
+            .replace('import javax.annotation.Nullable;', 'import org.jetbrains.annotations.Nullable;')
+            .replace('DeferredRegister', 'com.forgottenisland.fabric.Registration')
+            .replaceAll(/\b(\w+)\.getPersistentData\(\)/, 'com.forgottenisland.fabric.IslandData.of($1)')
+    }
+}
+sourceSets.main.java.srcDir sharedSources

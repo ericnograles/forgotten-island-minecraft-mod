@@ -11,7 +11,8 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 
 /** Optional construction gesture; uses the same blocks, cost and activation as hand placement. */
 public final class ParolStoneItem extends BlockItem {
-    public ParolStoneItem() {super(AdventureContent.PAROL_STONE.get(),new Item.Properties());}
+    public ParolStoneItem() {super(AdventureContent.PAROL_STONE.get(),new Item.Properties());} // @pre26
+    // @26 public ParolStoneItem() {super(AdventureContent.PAROL_STONE.get(),com.forgottenisland.Platform.item("parol_stone").useBlockDescriptionPrefix());}
     @Override public InteractionResult useOn(UseOnContext context) {
         var player=context.getPlayer();
         if(player==null||!player.isShiftKeyDown())return super.useOn(context);
@@ -39,15 +40,18 @@ public final class ParolStoneItem extends BlockItem {
         for(var cell:StarPattern.FRAME)level.setBlockAndUpdate(center.offset(cell.x(),0,cell.z()),state);
         level.setBlockAndUpdate(center,state);
         if(!player.isCreative())stack.shrink(28);
-        level.playSound(null,center,SoundEvents.STONE_PLACE,SoundSource.BLOCKS,1,.8f);
+        level.playSound(null,center,SoundEvents.STONE_PLACE,SoundSource.BLOCKS,1,.8f); // @pre26
+        // @26 level.playSound(null,center,SoundEvents.STONE.placeSound().orElseThrow().value(),SoundSource.BLOCKS,1,.8f);
         player.displayClientMessage(Component.literal("Star laid facing north. Use one glow ink sac on the center, then jump into the light."),false);
         return InteractionResult.CONSUME;
     }
     private InteractionResult fail(UseOnContext context,String message) {
         context.getPlayer().displayClientMessage(Component.literal(message),true);return InteractionResult.FAIL;
     }
-    @Override public void appendHoverText(ItemStack stack,Level level,java.util.List<Component> lines,TooltipFlag flag) {
-        super.appendHoverText(stack,level,lines,flag);
+    @Override public void appendHoverText(ItemStack stack,Level level,java.util.List<Component> lines,TooltipFlag flag) { // @120
+    // @neo @Override public void appendHoverText(ItemStack stack,TooltipContext level,java.util.List<Component> lines,TooltipFlag flag) {
+        super.appendHoverText(stack,level,lines,flag); // @pre26
+        // @26 super.appendHoverText(stack,level,display,lines,flag);
         lines.add(Component.literal("Crouch-use ground with 28 to lay a star"));
     }
 }

@@ -38,7 +38,7 @@ public final class EncounterState {
         return false;
     }
     public boolean interruptMoonBite() {
-        if (stage != Stage.ENTRANCE || ticks < MoonPursuit.BITE_TICKS) return false;
+        if (stage != Stage.ENTRANCE || ticks < BakunawaMoves.BITE_TICKS) return false;
         stage = Stage.COMBAT;
         ticks = 0;
         return true;

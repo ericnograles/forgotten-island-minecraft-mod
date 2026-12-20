@@ -12,7 +12,7 @@ import net.minecraft.world.effect.*;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.network.NetworkHooks;
+import net.minecraftforge.network.NetworkHooks; // @forge
 
 public final class MoonRocket extends Entity {
     private static BlockPos freeBasin(net.minecraft.server.level.ServerLevel moon, ServerPlayer pilot) {
@@ -41,12 +41,15 @@ public final class MoonRocket extends Entity {
         ship.landingY = feet.y - 24;
         ship.moveTo(feet.x, feet.y, feet.z, 180, 0);
         if (!level.addFreshEntity(ship)) return false;
-        if (!player.startRiding(ship, true)) { ship.discard(); return false; }
-        player.playNotifySound(descending ? SoundEvents.BEACON_ACTIVATE : SoundEvents.FIREWORK_ROCKET_LAUNCH,
+        if (!player.startRiding(ship, true)) { ship.discard(); return false; } // @pre26
+        player.playNotifySound(descending ? SoundEvents.BEACON_ACTIVATE : SoundEvents.FIREWORK_ROCKET_LAUNCH, // @pre26
+        // @26 if (!player.startRiding(ship, true,true)) { ship.discard(); return false; }
+        // @26 com.forgottenisland.Platform.sound(player,descending ? SoundEvents.BEACON_ACTIVATE : SoundEvents.FIREWORK_ROCKET_LAUNCH,
                 SoundSource.PLAYERS, 1, descending ? .8f : .6f);
         return true;
     }
 
+    // @26 @Override public boolean hurtServer(net.minecraft.server.level.ServerLevel level,net.minecraft.world.damagesource.DamageSource source,float damage) {return false;}
     @Override public void tick() {
         super.tick();
         if (level().isClientSide) {
@@ -107,13 +110,17 @@ public final class MoonRocket extends Entity {
         MoonPursuit.landed(pilot);
     }
 
-    @Override public double getPassengersRidingOffset() { return 1.30; }
-    @Override protected void defineSynchedData() {}
-    @Override protected void addAdditionalSaveData(CompoundTag tag) {
+    @Override public double getPassengersRidingOffset() { return 1.30; } // @120
+    @Override protected void defineSynchedData() {} // @120
+    // @neo @Override protected net.minecraft.world.phys.Vec3 getPassengerAttachmentPoint(Entity passenger, net.minecraft.world.entity.EntityDimensions size,float scale) { return new net.minecraft.world.phys.Vec3(0,1.30,0); }
+    // @neo @Override protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {}
+    @Override protected void addAdditionalSaveData(CompoundTag tag) { // @pre26
+    // @26 @Override protected void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput tag) {
         tag.putBoolean("Descending",descending); tag.putInt("FlightTicks",flightTicks); tag.putDouble("LandingY",landingY);
     }
-    @Override protected void readAdditionalSaveData(CompoundTag tag) {
+    @Override protected void readAdditionalSaveData(CompoundTag tag) { // @pre26
+    // @26 @Override protected void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput tag) {
         descending=tag.getBoolean("Descending"); flightTicks=tag.getInt("FlightTicks"); landingY=tag.getDouble("LandingY");
     }
-    @Override public Packet<ClientGamePacketListener> getAddEntityPacket() { return NetworkHooks.getEntitySpawningPacket(this); }
+    @Override public Packet<ClientGamePacketListener> getAddEntityPacket() { return NetworkHooks.getEntitySpawningPacket(this); } // @forge
 }

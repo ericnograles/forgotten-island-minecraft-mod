@@ -1,0 +1,25 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.forgottenisland.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "CombatMixin",
+    "AttackMixin",
+    "PickupMixin",
+    "PartQueryMixin",
+    "PartTargetMixin",
+    "TravelMixin"
+  ],
+  "client": [
+    "SceneMixin",
+    "HudMixin",
+    "InputMixin",
+    "ClickMixin",
+    "AtmosphereMixin",
+    "MeterMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

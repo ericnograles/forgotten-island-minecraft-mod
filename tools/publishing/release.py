@@ -1,49 +1,77 @@
-"""Verify an existing GitHub release and record its CurseForge publication.
-
-Uses only Python 3.11+ and gh. Never builds or modifies the release JAR.
-"""
+"""Publish tested archives to GitHub and verify each store transfer before recording it."""
 import argparse
-import hashlib
 import json
 import os
 from pathlib import Path
 import re
 import subprocess
-import tomllib
-import zipfile
 
-RECEIPT = "curseforge-publication.json"
+from matrix import OUTPUT, ROOT, TARGETS, VERSION, filename, inspect_jar, sha
+
+DESTINATION = ROOT / "build/store"
+STORES = ("curseforge", "modrinth")
 
 
 def gh(*args):
     return subprocess.check_output(["gh", *args], text=True)
 
 
-def verify_jar(path, checksums, version):
+def tag():
+    value = os.environ["RELEASE_TAG"]
+    if value != "v" + VERSION:
+        raise ValueError(f"Release tag must exactly match targets.json (v{VERSION})")
+    return value
+
+
+def verify_jar(path, checksums, row):
     matches = re.findall(r"^([a-fA-F0-9]{64}) [ *]" + re.escape(path.name) + r"$",
                          checksums, re.MULTILINE)
     if len(matches) != 1:
         raise ValueError("SHA256SUMS.txt must contain exactly one entry for the release JAR")
-    digest = hashlib.sha256(path.read_bytes()).hexdigest()
-    if digest != matches[0].lower():
+    if sha(path) != matches[0].lower():
         raise ValueError("Release JAR checksum does not match SHA256SUMS.txt")
-    with zipfile.ZipFile(path) as archive:
-        metadata = tomllib.loads(archive.read("META-INF/mods.toml").decode())
-    mods = metadata.get("mods", [])
-    if len(mods) != 1 or mods[0].get("modId") != "forgottenisland" or mods[0].get("version") != version:
-        raise ValueError("Packaged mod ID/version does not match the release tag")
-    dependencies = {d["modId"]: d for d in metadata["dependencies"]["forgottenisland"]}
-    expected = {"minecraft": "[1.20.1,1.20.2)", "forge": "[47.4.10,48)"}
-    if metadata.get("modLoader") != "javafml" or set(dependencies) != set(expected):
-        raise ValueError("Update publishing configuration for changed loader/dependencies")
-    for name, version_range in expected.items():
-        if dependencies[name].get("versionRange") != version_range or dependencies[name].get("side") != "BOTH":
-            raise ValueError("Update publishing configuration for changed compatibility")
-    return digest
+    return inspect_jar(path, row)
+
+
+def github():
+    """Only create releases for pre-existing tags. Never overwrite published bytes on retries."""
+    release_tag = tag()
+    repo = os.environ["GITHUB_REPOSITORY"]
+    checksums = (OUTPUT / "SHA256SUMS.txt").read_text()
+    files = [filename(row) for row in TARGETS.values()] + [
+        f"forgotten-island-{VERSION}.zip", f"forgotten-island-{VERSION}-source.zip"]
+    expected = "".join(f"{sha(OUTPUT / name)}  {name}\n" for name in files)
+    if checksums != expected:
+        raise ValueError("Distribution changed after packaging")
+    files.append("SHA256SUMS.txt")
+    args = ["release", "create", release_tag, "--repo", repo, "--verify-tag", "--generate-notes",
+            "--title", f"Forgotten Island {VERSION}"]
+    if "-" in VERSION:
+        args.append("--prerelease")
+    if subprocess.run(["gh", "release", "view", release_tag, "--repo", repo],
+                      stdout=subprocess.DEVNULL).returncode == 0:
+        DESTINATION.mkdir(parents=True, exist_ok=True)
+        gh("release", "download", release_tag, "--repo", repo, "--dir", str(DESTINATION),
+           "--clobber", "--pattern", "SHA256SUMS.txt")
+        if (DESTINATION / "SHA256SUMS.txt").read_text() != checksums:
+            raise ValueError("Existing release differs from this build. Refusing to overwrite it")
+        print("Release already exists with matching checksums")
+        return
+    print(gh(*args, *(str(OUTPUT / name) for name in files)))
+
+
+def valid_id(store, identifier):
+    return (type(identifier) is int and identifier > 0 if store == "curseforge"
+            else isinstance(identifier, str) and bool(re.fullmatch(r"[A-Za-z0-9]+", identifier)))
 
 
 def receipt_matches(receipt, expected):
-    return all(receipt.get(key) == value for key, value in expected.items()) and isinstance(receipt.get("file_id"), int) and receipt["file_id"] > 0
+    return (all(receipt.get(key) == value for key, value in expected.items())
+            and valid_id(expected["store"], receipt.get("file_id")))
+
+
+def receipt_name(expected):
+    return f"{expected['store']}-{expected['target']}-publication.json"
 
 
 def output(values):
@@ -54,59 +82,65 @@ def output(values):
 
 
 def prepare():
-    tag = os.environ["RELEASE_TAG"]
-    if not re.fullmatch(r"v\d+\.\d+\.\d+(?:-[A-Za-z0-9.]+)?", tag):
-        raise ValueError("Use a version tag such as v0.4.0")
-    repo = os.environ["GITHUB_REPOSITORY"]
-    release = json.loads(gh("api", f"repos/{repo}/releases/tags/{tag}"))
-    if release["draft"] or not release.get("published_at"):
-        raise ValueError("Publish the GitHub release before syncing it")
-    version = tag[1:]
-    filename = f"forgotten-island-{version}.jar"
+    release_tag, repo = tag(), os.environ["GITHUB_REPOSITORY"]
+    store = os.environ["STORE"]
+    if store not in STORES:
+        raise ValueError("Unknown store")
+    row = TARGETS[os.environ["TARGET"]]
+    project = os.environ[f"{store.upper()}_PROJECT_ID"]
+    if not re.fullmatch(r"[1-9]\d*" if store == "curseforge" else r"[A-Za-z0-9]+", project):
+        raise ValueError(f"Set the {store.upper()}_PROJECT_ID repository variable")
+    release = json.loads(gh("api", f"repos/{repo}/releases/tags/{release_tag}"))
+    if release["draft"] or not release.get("published_at") or release["tag_name"] != release_tag:
+        raise ValueError("Publish the matching GitHub release before syncing it")
     assets = [a["name"] for a in release["assets"]]
-    for name in (filename, "SHA256SUMS.txt"):
+    DESTINATION.mkdir(parents=True, exist_ok=True)
+
+    def download(name):
         if assets.count(name) != 1:
-            raise ValueError(f"Attach exactly one {name} before publishing the GitHub release")
-    destination = Path("build/curseforge-publish")
-    destination.mkdir(parents=True, exist_ok=True)
-    gh("release", "download", tag, "--repo", repo, "--dir", str(destination), "--clobber",
-       "--pattern", filename, "--pattern", "SHA256SUMS.txt")
-    digest = verify_jar(destination / filename, (destination / "SHA256SUMS.txt").read_text(), version)
-    expected = {"repository": repo, "tag": tag, "release_id": release["id"],
-                "project_id": os.environ.get("CURSEFORGE_PROJECT_ID", ""),
-                "filename": filename, "sha256": digest}
-    already_published = False
-    if RECEIPT in assets:
-        gh("release", "download", tag, "--repo", repo, "--dir", str(destination), "--clobber", "--pattern", RECEIPT)
-        receipt = json.loads((destination / RECEIPT).read_text())
-        if not receipt_matches(receipt, expected):
-            raise ValueError("Publication receipt conflicts with this project/release/JAR; inspect it before retrying")
-        already_published = True
-        print(f"Already submitted to CurseForge as file {receipt['file_id']}; no duplicate upload")
-    (destination / "release.json").write_text(json.dumps(expected, indent=2) + "\n")
-    (destination / "changelog.md").write_text(release.get("body") or f"Forgotten Island {version}\n")
-    output({"jar": str(destination / filename), "version": version,
+            raise ValueError(f"Expected exactly one {name} on the release")
+        gh("release", "download", release_tag, "--repo", repo, "--dir", str(DESTINATION),
+           "--clobber", "--pattern", name)
+        return DESTINATION / name
+
+    jar = download(filename(row))
+    digest = verify_jar(jar, download("SHA256SUMS.txt").read_text(), row)
+    expected = {"repository": repo, "tag": release_tag, "release_id": release["id"],
+                "store": store, "project_id": project, "target": row["id"],
+                "filename": jar.name, "sha256": digest}
+    receipt = receipt_name(expected)
+    published = receipt in assets
+    if published and not receipt_matches(json.loads(download(receipt).read_text()), expected):
+        raise ValueError("Conflicting publication receipt. Inspect the release before retrying")
+    (DESTINATION / "release.json").write_text(json.dumps(expected, indent=2) + "\n")
+    install = f"Minecraft {row['minecraft']} · {row['loader']} {row['loaderVersion']} · Java {row['java']}"
+    if row["loader"] == "fabric":
+        install += f" · Requires Fabric API {row['apiVersion']}"
+    notes = release.get("body") or f"Forgotten Island {VERSION}"
+    (DESTINATION / "changelog.md").write_text(f"{install}\n\n{notes}\n")
+    output({"jar": str(jar.relative_to(ROOT)), "version": VERSION,
             "release_type": "beta" if release["prerelease"] else "release",
-            "already_published": str(already_published).lower()})
-    print(f"Verified {filename}: {digest}")
+            "already_published": str(published).lower()})
+    print(f"Verified {jar.name} for {store}, SHA-256 {digest}, already submitted {published}")
 
 
 def record():
-    destination = Path("build/curseforge-publish")
-    receipt = json.loads((destination / "release.json").read_text())
-    file_id = int(os.environ["CURSEFORGE_FILE_ID"])
-    if file_id <= 0 or not receipt["project_id"].isdigit():
-        raise ValueError("A numeric CurseForge file ID and project ID are required")
-    receipt["file_id"] = file_id
-    path = destination / RECEIPT
+    receipt = json.loads((DESTINATION / "release.json").read_text())
+    store = receipt["store"]
+    identifier = os.environ["FILE_ID"]
+    if store == "curseforge":
+        identifier = int(identifier)
+    if not valid_id(store, identifier) or receipt["tag"] != tag():
+        raise ValueError("Invalid publication identifier or release tag")
+    receipt["file_id"] = identifier
+    path = DESTINATION / receipt_name(receipt)
     path.write_text(json.dumps(receipt, indent=2) + "\n")
-    # No clobber: never silently replace a receipt for a different publication.
     gh("release", "upload", receipt["tag"], str(path), "--repo", receipt["repository"])
-    print(f"Recorded CurseForge file {file_id} on GitHub release {receipt['tag']}")
+    print(f"Recorded {store} file {identifier} on GitHub release {receipt['tag']}")
 
 
 if __name__ == "__main__":
+    commands = {"prepare": prepare, "record": record, "github": github, "check-tag": tag}
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["prepare", "record"])
-    args = parser.parse_args()
-    {"prepare": prepare, "record": record}[args.command]()
+    parser.add_argument("command", choices=commands)
+    commands[parser.parse_args().command]()

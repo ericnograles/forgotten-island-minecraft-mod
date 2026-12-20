@@ -1,0 +1,156 @@
+name: Build, test and release
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.targets.outputs.matrix }}
+      version: ${{ steps.targets.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - id: targets
+        run: |
+          echo "matrix=$(python3 tools/publishing/matrix.py)" >> "$GITHUB_OUTPUT"
+          echo "version=$(jq -r .version targets.json)" >> "$GITHUB_OUTPUT"
+      - name: Check tag against release version
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: python3 tools/publishing/release.py check-tag
+      - run: python3 -m unittest discover -s tools/publishing -p 'test_*.py' -v
+      - name: Validate assets
+        run: |
+          python3 -m venv .tools-venv
+          .tools-venv/bin/pip install -r tools/requirements-assets.txt
+          .tools-venv/bin/python tools/validate_assets.py
+          .tools-venv/bin/python tools/validate_adventure_assets.py
+
+  build:
+    needs: checks
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.checks.outputs.matrix) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+      - name: Build, run JUnit and run the dedicated GameTest server
+        shell: bash
+        env:
+          TARGET: ${{ matrix.id }}
+          LOADER: ${{ matrix.loader }}
+        run: |
+          wrapper=(./gradlew)
+          if [[ "$LOADER" == neoforge ]]; then
+            wrapper=(neoforge/gradlew -p neoforge "-Ptarget=$TARGET")
+          elif [[ "$LOADER" == fabric ]]; then
+            wrapper=(./gradlew -p fabric)
+          fi
+          "${wrapper[@]}" --console=plain build runGameTestServer 2>&1 | tee gametest.log
+          python3 tools/check_build.py "$TARGET" gametest.log
+      - name: Install software Vulkan driver for the modern client
+        if: matrix.java == 25
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers vulkan-tools
+          vulkaninfo --summary
+      - name: Start client and verify item models and entity layers
+        shell: bash
+        env:
+          TARGET: ${{ matrix.id }}
+          LOADER: ${{ matrix.loader }}
+          LIBGL_ALWAYS_SOFTWARE: 'true'
+        run: |
+          wrapper=(./gradlew)
+          if [[ "$LOADER" == neoforge ]]; then
+            wrapper=(neoforge/gradlew -p neoforge "-Ptarget=$TARGET")
+          elif [[ "$LOADER" == fabric ]]; then
+            wrapper=(./gradlew -p fabric)
+          fi
+          timeout 10m xvfb-run -a "${wrapper[@]}" --console=plain -PsmokeClient runClient 2>&1 | tee smoke.log
+          grep -F 'Forgotten Island client smoke passed' smoke.log
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: tests-${{ matrix.id }}
+          path: |
+            gametest.log
+            smoke.log
+            build/test-results/test/*.xml
+            fabric/build/test-results/test/*.xml
+            fabric/build/game-tests.xml
+            neoforge/build/*/test-results/test/*.xml
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: player-${{ matrix.id }}
+          path: ${{ matrix.path }}
+          if-no-files-found: error
+
+  package:
+    needs: [checks, build]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: player-*
+          merge-multiple: true
+          path: build/incoming
+      - run: python3 tools/package_release.py --incoming build/incoming
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: distribution
+          path: build/distributions/${{ needs.checks.outputs.version }}/
+          if-no-files-found: error
+          compression-level: 0
+
+  github-release:
+    needs: [checks, package]
+    if: github.repository == 'ericnograles/forgotten-island-minecraft-mod' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: distribution
+          path: build/distributions/${{ needs.checks.outputs.version }}
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: python3 tools/publishing/release.py github
+
+  stores:
+    needs: github-release
+    permissions:
+      contents: write
+    uses: ./.github/workflows/publish.yml
+    with:
+      tag: ${{ github.ref_name }}
+      dry_run: false
+    secrets:
+      CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+      MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}

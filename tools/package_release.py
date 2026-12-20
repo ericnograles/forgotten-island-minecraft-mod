@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
 """Package the release using explicit source roots; never include local QA worlds."""
-from hashlib import sha256
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
-ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.6.0"
-JAR = ROOT / "build" / "libs" / f"forgotten-island-{VERSION}.jar"
-OUTPUT = ROOT / "build" / "distributions"
+import argparse
+from publishing.matrix import ROOT, TARGETS, OUTPUT, VERSION, filename, inspect_jar, jar_path, sha
+
 SOURCE_ROOTS = (
     ".gitattributes", ".gitignore", "LICENSE", "README.md", "build.gradle", "settings.gradle",
     "gradle.properties", "gradlew", "gradlew.bat", "gradle", "src",
-    "assets-src", "tools", "docs",
+    "assets-src", "tools", "docs", ".github/workflows", "targets.json",
+    "fabric/src", "fabric/build.gradle", "fabric/settings.gradle", "fabric/shared.gradle", "fabric/gradle.properties",
+    "neoforge/src", "neoforge/gradle", "neoforge/gradlew", "neoforge/gradlew.bat",
+    "neoforge/build.gradle", "neoforge/settings.gradle", "neoforge/shared.gradle", "neoforge/gradle.properties",
 )
 EXCLUDED_PARTS = {"__pycache__", ".DS_Store"}
 PRIVATE_PLANNING_FILES = {ROOT / "docs" / "adventure-tranche5-goal.md"}
@@ -45,32 +46,34 @@ def write_zip(path, entries):
             raise ValueError(f"Corrupt archive member: {bad}")
 
 
-def main():
-    jar_bytes = JAR.read_bytes()
-    jar_hash = sha256(jar_bytes).hexdigest()
+def package(incoming=None):
+    paths = [incoming / filename(row) if incoming else jar_path(row) for row in TARGETS.values()]
+    if incoming and {p.name for p in incoming.glob("*.jar")} != {p.name for p in paths}:
+        raise ValueError("Expected one tested JAR per release target")
+    jars = [(path, inspect_jar(path, row)) for path, row in zip(paths, TARGETS.values())]
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    (OUTPUT / JAR.name).write_bytes(jar_bytes)
     release = OUTPUT / f"forgotten-island-{VERSION}.zip"
     source = OUTPUT / f"forgotten-island-{VERSION}-source.zip"
-    entries = [(str(p.relative_to(ROOT)), p.read_bytes(), False)
+    entries = [(p.relative_to(ROOT).as_posix(), p.read_bytes(), False)
                for p in files_under(("README.md", "LICENSE", "docs"))]
-    entries.extend(((JAR.name, jar_bytes, False),
-                    ("SHA256SUMS.txt", f"{jar_hash}  {JAR.name}\n".encode(), False)))
+    checksums = ""
+    for path, digest in jars:
+        data = path.read_bytes()
+        (OUTPUT / path.name).write_bytes(data)
+        entries.append((path.name, data, False))
+        checksums += f"{digest}  {path.name}\n"
+    entries.append(("SHA256SUMS.txt", checksums.encode(), False))
     write_zip(release, entries)
-    prefix = f"forgotten-island-{VERSION}-source/"
-    write_zip(source, [(prefix + str(p.relative_to(ROOT)), p.read_bytes(),
-                        p.name == "gradlew") for p in files_under(SOURCE_ROOTS)])
-    checksums = [(JAR.name, jar_hash)] + [
-        (p.name, sha256(p.read_bytes()).hexdigest()) for p in (release, source)]
-    walkthrough = ROOT / f"Forgotten-Island-{VERSION}-Walkthrough.mp4"
-    if walkthrough.is_file():
-        checksums.append((walkthrough.name, sha256(walkthrough.read_bytes()).hexdigest()))
-    (OUTPUT / "SHA256SUMS.txt").write_text(
-        "".join(f"{digest}  {name}\n" for name, digest in checksums))
+    prefix = source.stem + "/"
+    write_zip(source, [(prefix + p.relative_to(ROOT).as_posix(), p.read_bytes(), p.name == "gradlew")
+                       for p in files_under(SOURCE_ROOTS)])
     for path in (release, source):
-        print(f"{path.relative_to(ROOT)} ({path.stat().st_size:,} bytes)")
-    print(f"JAR SHA-256: {jar_hash}")
+        checksums += f"{sha(path)}  {path.name}\n"
+    (OUTPUT / "SHA256SUMS.txt").write_text(checksums)
+    print(checksums, end="")
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--incoming", type=Path, help="Directory of tested CI JARs")
+    package(parser.parse_args().incoming)

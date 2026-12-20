@@ -40,7 +40,8 @@ public final class IslandBoss extends Monster {
     private int lastWarning=-1;
     private int atomicPulse=-1;
     public IslandBoss(EntityType<? extends Monster> type,Level level,BossKind kind) {
-        super(type,level);this.kind=kind;setPersistenceRequired();setNoGravity(true);noCulling=true;
+        super(type,level);this.kind=kind;setPersistenceRequired();setNoGravity(true);noCulling=true; // @pre26
+        // @26 super(type,level);this.kind=kind;setPersistenceRequired();setNoGravity(true);
         if(kind==BossKind.MANANG)parts=new BossPart[]{new BossPart(this,1.7f,2.1f,true),new BossPart(this,2.8f,2.6f,false)};
         else {
             parts=new BossPart[11];
@@ -48,22 +49,30 @@ public final class IslandBoss extends Monster {
             parts[1]=new BossPart(this,10,5,false);
             for(int i=0;i<9;i++)parts[i+2]=new BossPart(this,10-i*.75f,10-i*.75f,false);
         }
-        setId(ENTITY_COUNTER.getAndAdd(parts.length+1)+1);
+        setId(ENTITY_COUNTER.getAndAdd(parts.length+1)+1); // @fml // @pre26
+        // @fabric setId(getId());
+        // @26 setId(getId());
     }
     public static AttributeSupplier.Builder attributes(){return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH,1000).add(Attributes.MOVEMENT_SPEED,0).add(Attributes.KNOCKBACK_RESISTANCE,1).add(Attributes.FOLLOW_RANGE,128);}
     @Override protected void registerGoals() {}
-    @Override protected void defineSynchedData() {
-        super.defineSynchedData();entityData.define(CENTER,BlockPos.ZERO);entityData.define(DIRECT,false);entityData.define(STAGE,0);entityData.define(CLOCK,0);entityData.define(PHASE,1);entityData.define(ATTEMPT,0);entityData.define(AIM_X,0f);entityData.define(AIM_Z,0f);
+    @Override protected void defineSynchedData() { // @120
+        super.defineSynchedData();entityData.define(CENTER,BlockPos.ZERO);entityData.define(DIRECT,false);entityData.define(STAGE,0);entityData.define(CLOCK,0);entityData.define(PHASE,1);entityData.define(ATTEMPT,0);entityData.define(AIM_X,0f);entityData.define(AIM_Z,0f); // @120
+    // @neo @Override protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+        // @neo super.defineSynchedData(builder);builder.define(CENTER,BlockPos.ZERO);builder.define(DIRECT,false);builder.define(STAGE,0);builder.define(CLOCK,0);builder.define(PHASE,1);builder.define(ATTEMPT,0);builder.define(AIM_X,0f);builder.define(AIM_Z,0f);
     }
     @Override public void setId(int id){super.setId(id);if(parts!=null)for(int i=0;i<parts.length;i++)parts[i].setId(id+i+1);}
-    @Override public boolean isMultipartEntity(){return true;}
-    @Override public BossPart[] getParts(){return parts;}
+    @Override public boolean isMultipartEntity(){return true;} // @fml
+    @Override public BossPart[] getParts(){return parts;} // @fml
+    // @fabric public boolean isMultipartEntity(){return true;}
+    // @fabric public BossPart[] getParts(){return parts;}
     @Override public boolean removeWhenFarAway(double d){return false;}
-    @Override protected boolean shouldDespawnInPeaceful(){return false;}
-    @Override public boolean causeFallDamage(float d,float m,DamageSource source){return false;}
+    @Override protected boolean shouldDespawnInPeaceful(){return false;} // @pre26
+    @Override public boolean causeFallDamage(float d,float m,DamageSource source){return false;} // @pre26
+    // @26 @Override public boolean causeFallDamage(double d,float m,DamageSource source){return false;}
     @Override public boolean isPushable(){return false;}
     @Override public boolean isPickable(){return kind==BossKind.MANANG&&stage()==EncounterState.Stage.COMBAT;}
-    @Override public void knockback(double strength,double x,double z) {}
+    @Override public void knockback(double strength,double x,double z) {} // @pre26
+    // @26 @Override public void knockback(double strength,double x,double z,DamageSource source,float damage,boolean effect) {}
     @Override protected SoundEvent getHurtSound(DamageSource s){return kind==BossKind.MANANG?SoundEvents.PHANTOM_HURT:SoundEvents.ENDER_DRAGON_HURT;}
     public EncounterState.Stage stage(){return EncounterState.Stage.values()[Mth.clamp(entityData.get(STAGE),0,5)];}
     public int clock(){return entityData.get(CLOCK);}
@@ -180,7 +189,8 @@ public final class IslandBoss extends Monster {
             for(int i=0;i<9;i++)parts[i+2].place(bodyPoint(i).lerp(bodyPoint(i+1),.5).add(0,-(5-i*.375)*scale,0));
         }
     }
-    @Override public boolean hurt(DamageSource source,float amount){return kind==BossKind.MANANG&&hurtPart(source,amount,true);}
+    @Override public boolean hurt(DamageSource source,float amount){return kind==BossKind.MANANG&&hurtPart(source,amount,true);} // @pre26
+    // @26 @Override public boolean hurtServer(net.minecraft.server.level.ServerLevel damageLevel,DamageSource source,float amount){return kind==BossKind.MANANG&&hurtPart(source,amount,true);}
     public boolean hurtPart(DamageSource source,float amount,boolean weak) {
         if(level().isClientSide||(stage()!=EncounterState.Stage.COMBAT&&!awaitingMoonStrike())||!(source.getEntity() instanceof ServerPlayer p)||!inside(p.position())||p.isSpectator()||p.isCreative())return false;
         var data=IslandSavedData.get(p.server);var state=data.encounter(encounterId());
@@ -198,7 +208,8 @@ public final class IslandBoss extends Monster {
             amount*=sword.power.damage/(float)Math.max(1,p.getAttributeValue(Attributes.ATTACK_DAMAGE));
         }
         float physical=BossBalance.damage(amount,kind==BossKind.BAKUNAWA?exposed():weak,kind==BossKind.BAKUNAWA&&phase()==2);
-        boolean hit=super.hurt(source,physical);
+        boolean hit=super.hurt(source,physical); // @pre26
+        // @26 boolean hit=super.hurtServer((ServerLevel)level(),source,physical);
         if(stage()==EncounterState.Stage.COMBAT)state.recordHealth(getHealth(),kind==BossKind.BAKUNAWA);
         data.setDirty();return hit;
     }
@@ -242,14 +253,16 @@ public final class IslandBoss extends Monster {
             double r=(t-60)*(kind==BossKind.MANANG?1.5:3.1);
             if(attack==1&&t%2==0)ring(level,Vec3.atBottomCenterOf(center()),r,ParticleTypes.SOUL_FIRE_FLAME,64);
             if(t==60&&attack==0)level.sendParticles(ParticleTypes.EXPLOSION,aim().x,center().getY()+.4,aim().z,7,2,.2,2,0);
-            if(t%3==0&&attack==2)line(level,Vec3.atBottomCenterOf(center()),aim(),ParticleTypes.DRAGON_BREATH);
+            if(t%3==0&&attack==2)line(level,Vec3.atBottomCenterOf(center()),aim(),ParticleTypes.DRAGON_BREATH); // @pre26
+            // @26 if(t%3==0&&attack==2)line(level,Vec3.atBottomCenterOf(center()),aim(),net.minecraft.core.particles.PowerParticleOption.create(ParticleTypes.DRAGON_BREATH,1f));
             for(var p:players) {
                 if(struck.contains(p.getUUID()))continue;
                 Vec3 c=Vec3.atBottomCenterOf(center()),v=p.position().subtract(c),direction=aim().subtract(c).normalize();
                 boolean hit=attack==0?t==60&&p.position().subtract(aim()).horizontalDistanceSqr()<Math.pow(kind==BossKind.MANANG?4:6,2):
                     attack==1?Math.abs(v.horizontalDistance()-r)<1.6&&p.getY()<center().getY()+1.1:
                     v.horizontalDistance()<kind.radius&&v.normalize().dot(direction)>(kind==BossKind.MANANG?.77:.985)&&p.getY()<center().getY()+4;
-                if(hit){p.hurt(damageSources().mobAttack(this),(phase()==1?6:8)+(kind==BossKind.BAKUNAWA?2:0));p.knockback(.55,-v.x,-v.z);struck.add(p.getUUID());}
+                if(hit){p.hurt(damageSources().mobAttack(this),(phase()==1?6:8)+(kind==BossKind.BAKUNAWA?2:0));p.knockback(.55,-v.x,-v.z);struck.add(p.getUUID());} // @pre26
+                // @26 if(hit){p.hurtOrSimulate(damageSources().mobAttack(this),(phase()==1?6:8)+(kind==BossKind.BAKUNAWA?2:0));p.knockback(.55,-v.x,-v.z,damageSources().mobAttack(this),0);struck.add(p.getUUID());}
             }
         }
         exposedEffects(level,t);
@@ -271,7 +284,8 @@ public final class IslandBoss extends Monster {
                 level.sendParticles(ParticleTypes.CLOUD,aim().x,aim().y+2,aim().z,50,3,1,3,.12);
                 for(var p:players)if(p.position().subtract(aim()).horizontalDistanceSqr()<16&&Math.abs(p.getY()-aim().y)<4&&struck.add(p.getUUID())){
                     p.hurt(damageSources().mobAttack(this),BakunawaMoves.CHOMP_DAMAGE);
-                    if(p.isAlive()) { if(lunar())p.knockback(.8, getX()-p.getX(), getZ()-p.getZ()); else BakunawaStomach.swallow(this,p); }
+                    if(p.isAlive()) { if(lunar())p.knockback(.8, getX()-p.getX(), getZ()-p.getZ()); else BakunawaStomach.swallow(this,p); } // @pre26
+                    // @26 if(p.isAlive()) { if(lunar())p.knockback(.8, getX()-p.getX(), getZ()-p.getZ(),damageSources().mobAttack(this),0); else BakunawaStomach.swallow(this,p); }
                 }
             }
         }else if(attack==1){
@@ -282,7 +296,8 @@ public final class IslandBoss extends Monster {
                 if(t==60){
                     level.sendParticles(ParticleTypes.EXPLOSION,point.x,point.y+.3,point.z,1,0,0,0,0);
                     for(var p:players)if(p.position().subtract(point).horizontalDistanceSqr()<2.7*2.7&&p.getY()<point.y+3&&struck.add(p.getUUID())){
-                        p.hurt(damageSources().mobAttack(this),BakunawaMoves.TENTACLE_DAMAGE);p.knockback(.4,point.x-p.getX(),point.z-p.getZ());
+                        p.hurt(damageSources().mobAttack(this),BakunawaMoves.TENTACLE_DAMAGE);p.knockback(.4,point.x-p.getX(),point.z-p.getZ()); // @pre26
+                        // @26 p.hurtOrSimulate(damageSources().mobAttack(this),BakunawaMoves.TENTACLE_DAMAGE);p.knockback(.4,point.x-p.getX(),point.z-p.getZ(),damageSources().mobAttack(this),0);
                     }
                 }
             }
@@ -303,7 +318,8 @@ public final class IslandBoss extends Monster {
                     var source=new DamageSource(holder,this,this,from);
                     // One discharge has one impact tick, regardless of its twelve visual frames.
                     for(var p:players)if(p.getBoundingBox().inflate(.8).clip(from,end).isPresent()&&struck.add(p.getUUID()))p.hurt(source,BakunawaMoves.BEAM_DAMAGE);
-                    level.sendParticles(ParticleTypes.FLASH,end.x,end.y,end.z,1,0,0,0,0);
+                    level.sendParticles(ParticleTypes.FLASH,end.x,end.y,end.z,1,0,0,0,0); // @pre26
+                    // @26 level.sendParticles(net.minecraft.core.particles.ColorParticleOption.create(ParticleTypes.FLASH,0xffffffff),end.x,end.y,end.z,1,0,0,0,0);
                 }
             }
         }else if(attack==3||attack==6){
@@ -312,7 +328,8 @@ public final class IslandBoss extends Monster {
             int count=rock?1:3;
             for(int i=0;i<count;i++){
                 int launch=rock?28:38+i*8,impact=rock?60:68+i*8;
-                if(t==launch)sound(rock?SoundEvents.ENDER_DRAGON_FLAP:SoundEvents.BLAZE_SHOOT,1,rock?.6f:.7f+i*.15f);
+                if(t==launch)sound(rock?SoundEvents.ENDER_DRAGON_FLAP:SoundEvents.BLAZE_SHOOT,1,rock?.6f:.7f+i*.15f); // @pre26
+                // @26 if(t==launch)sound(rock?SoundEvents.ENDER_DRAGON_FLAP:SoundEvents.BLAZE_SHOOT.value(),1,rock?.6f:.7f+i*.15f);
                 if(t>=launch&&t<impact&&t%2==0){var point=projectilePoint(i,t,rock);level.sendParticles(rock?ParticleTypes.CLOUD:ParticleTypes.FLAME,point.x,point.y,point.z,6,.5,.5,.5,.02);}
                 if(t==impact){var target=rock?aim():fireTarget(i);
                     level.sendParticles(ParticleTypes.EXPLOSION,target.x,target.y+1,target.z,5,1.5,1,1.5,0);sound(AdventureContent.BOSS_IMPACT.get(),1.1f,rock?.55f:1.1f);
@@ -333,7 +350,8 @@ public final class IslandBoss extends Monster {
         }else if(attack==8){
             if(t==20)sound(SoundEvents.BEACON_ACTIVATE,1,.65f);
             if(BakunawaMoves.shield(attack,t)&&t%5==0){var center=headPoint();ring(level,center.add(0,-3,0),12,ParticleTypes.WAX_ON,48);}
-            if(t==120)sound(SoundEvents.GLASS_BREAK,1,.6f);
+            if(t==120)sound(SoundEvents.GLASS_BREAK,1,.6f); // @pre26
+            // @26 if(t==120)sound(SoundEvents.GLASS.breakSound().orElseThrow().value(),1,.6f);
         }else if(attack==9||attack==10){
             boolean tail=attack==9;
             if(t<52&&t%5==0)for(int i=0;i<13;i++){var point=tail?tailTip(52+i*1.5):slashPoint(52+i*1.5);level.sendParticles(tail?ParticleTypes.ELECTRIC_SPARK:ParticleTypes.FLAME,point.x,aim().y+.2,point.z,2,.2,0,.2,0);}
@@ -341,14 +359,16 @@ public final class IslandBoss extends Monster {
             if(t>=52&&t<=70){
                 var tip=tail?tailTip(t):slashPoint(t);var previous=tail?tailTip(t-1):slashPoint(t-1);
                 level.sendParticles(tail?ParticleTypes.ELECTRIC_SPARK:ParticleTypes.SWEEP_ATTACK,tip.x,tip.y,tip.z,5,.6,.5,.6,.03);
-                for(var p:players)if(BakunawaMoves.distanceToSegment(p.position().add(0,1,0),previous,tip)<3&&struck.add(p.getUUID())){p.hurt(damageSources().mobAttack(this),tail?BakunawaMoves.TAIL_DAMAGE:BakunawaMoves.SLASH_DAMAGE);p.knockback(.9,previous.x-p.getX(),previous.z-p.getZ());}
+                for(var p:players)if(BakunawaMoves.distanceToSegment(p.position().add(0,1,0),previous,tip)<3&&struck.add(p.getUUID())){p.hurt(damageSources().mobAttack(this),tail?BakunawaMoves.TAIL_DAMAGE:BakunawaMoves.SLASH_DAMAGE);p.knockback(.9,previous.x-p.getX(),previous.z-p.getZ());} // @pre26
+                // @26 for(var p:players)if(BakunawaMoves.distanceToSegment(p.position().add(0,1,0),previous,tip)<3&&struck.add(p.getUUID())){p.hurtOrSimulate(damageSources().mobAttack(this),tail?BakunawaMoves.TAIL_DAMAGE:BakunawaMoves.SLASH_DAMAGE);p.knockback(.9,previous.x-p.getX(),previous.z-p.getZ(),damageSources().mobAttack(this),0);}
             }
             if(t==60)sound(SoundEvents.PLAYER_ATTACK_SWEEP,1.2f,.5f);
         }
     }
     public Vec3 strikePoint(int i){return aim().add((i-1)*6,0,i==1?0:-3);}
     private void lightning(ServerLevel level,List<ServerPlayer> players,int t,boolean breath){
-        if(t==32)sound(SoundEvents.TRIDENT_THUNDER,.7f,1.6f);
+        if(t==32)sound(SoundEvents.TRIDENT_THUNDER,.7f,1.6f); // @120
+        // @neo if(t==32)sound(SoundEvents.TRIDENT_THUNDER.value(),.7f,1.6f);
         if(breath){
             var from=mouth();var end=beamEnd();
             if(t<60&&t%5==0)beamParticles(level,from,end,ParticleTypes.ELECTRIC_SPARK,3);
@@ -413,32 +433,43 @@ public final class IslandBoss extends Monster {
             if(t==1)sound(AdventureContent.BOSS_RELEASE.get(),1.2f,.6f);
             if(t<90&&t%4==0){var point=headPoint();ring(level,point,Math.max(1,18-t*.18),ParticleTypes.END_ROD,48);}
             if(t==75)sound(SoundEvents.WITHER_BREAK_BLOCK,1.3f,.6f);
-            if(t==130){sound(SoundEvents.GENERIC_EXPLODE,1.6f,.55f);var center=bodyPoint(4);sceneParticles(level,ParticleTypes.EXPLOSION_EMITTER,center,3,5,4,0);sceneParticles(level,ParticleTypes.FIREWORK,center,96,8,5,.25);}
+            if(t==130){sound(SoundEvents.GENERIC_EXPLODE,1.6f,.55f);var center=bodyPoint(4);sceneParticles(level,ParticleTypes.EXPLOSION_EMITTER,center,3,5,4,0);sceneParticles(level,ParticleTypes.FIREWORK,center,96,8,5,.25);} // @120
+            // @neo if(t==130){sound(SoundEvents.GENERIC_EXPLODE.value(),1.6f,.55f);var center=bodyPoint(4);sceneParticles(level,ParticleTypes.EXPLOSION_EMITTER,center,3,5,4,0);sceneParticles(level,ParticleTypes.FIREWORK,center,96,8,5,.25);}
         }
     }
     private void sceneParticles(ServerLevel level,net.minecraft.core.particles.SimpleParticleType type,Vec3 at,int count,double spread,double height,double speed){
         for(var viewer:level.players())if(viewer.distanceToSqr(at)<128*128)
-            level.sendParticles(viewer,type,true,at.x,at.y,at.z,count,spread,height,spread,speed);
+            level.sendParticles(viewer,type,true,at.x,at.y,at.z,count,spread,height,spread,speed); // @pre26
+            // @26 level.sendParticles(viewer,type,true,true,at.x,at.y,at.z,count,spread,height,spread,speed);
     }
     private void sound(SoundEvent sound,float volume,float pitch) {
         // Send only to players inside this arena; no global time/weather or destructive effects.
-        for(var p:((ServerLevel)level()).players())if(inside(p.position()))p.playNotifySound(sound,SoundSource.HOSTILE,volume,pitch);
+        for(var p:((ServerLevel)level()).players())if(inside(p.position()))p.playNotifySound(sound,SoundSource.HOSTILE,volume,pitch); // @pre26
+        // @26 for(var p:((ServerLevel)level()).players())if(inside(p.position()))com.forgottenisland.Platform.sound(p,sound,SoundSource.HOSTILE,volume,pitch);
     }
     public static void ring(ServerLevel l,Vec3 c,double radius,net.minecraft.core.particles.SimpleParticleType type,int count) {
         for(int i=0;i<count;i++){double a=i*Math.PI*2/count;l.sendParticles(type,c.x+Math.cos(a)*radius,c.y+.15,c.z+Math.sin(a)*radius,1,0,0,0,0);}
     }
-    private void line(ServerLevel l,Vec3 a,Vec3 b,net.minecraft.core.particles.SimpleParticleType type) {
+    private void line(ServerLevel l,Vec3 a,Vec3 b,net.minecraft.core.particles.SimpleParticleType type) { // @pre26
+    // @26 private void line(ServerLevel l,Vec3 a,Vec3 b,net.minecraft.core.particles.ParticleOptions type) {
         Vec3 d=b.subtract(a).normalize();for(int i=0;i<kind.radius;i+=2){Vec3 p=a.add(d.scale(i));if(!l.isLoaded(net.minecraft.core.BlockPos.containing(p)))break;l.sendParticles(type,p.x,center().getY()+.7,p.z,1,.2,.2,.2,0);}
     }
-    @Override public void addAdditionalSaveData(CompoundTag tag){
+    @Override public void addAdditionalSaveData(CompoundTag tag){ // @pre26
+    // @26 @Override public void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput tag){
         super.addAdditionalSaveData(tag);tag.putString("Arena",encounterId());tag.putLong("ArenaCenter",center().asLong());tag.putBoolean("Direct",entityData.get(DIRECT));tag.putFloat("AimX",entityData.get(AIM_X));tag.putFloat("AimZ",entityData.get(AIM_Z));tag.putInt("Warning",lastWarning);tag.putInt("AtomicPulse",atomicPulse);
-        var hits=new net.minecraft.nbt.ListTag();for(UUID id:struck){var entry=new CompoundTag();entry.putUUID("Player",id);hits.add(entry);}tag.put("Struck",hits);
+        var hits=new net.minecraft.nbt.ListTag();for(UUID id:struck){var entry=new CompoundTag();entry.putUUID("Player",id);hits.add(entry);}tag.put("Struck",hits); // @pre26
+        // @26 tag.store("Struck",net.minecraft.core.UUIDUtil.CODEC.listOf(),List.copyOf(struck));
     }
-    @Override public void readAdditionalSaveData(CompoundTag tag){
+    @Override public void readAdditionalSaveData(CompoundTag tag){ // @pre26
+    // @26 @Override public void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput tag){
         super.readAdditionalSaveData(tag);
-        encounterId=tag.contains("Arena")?tag.getString("Arena"):kind.id;
-        entityData.set(CENTER,tag.contains("ArenaCenter")?BlockPos.of(tag.getLong("ArenaCenter")):kind.center);
-        entityData.set(DIRECT,tag.getBoolean("Direct"));entityData.set(AIM_X,tag.getFloat("AimX"));entityData.set(AIM_Z,tag.getFloat("AimZ"));lastWarning=tag.contains("Warning")?tag.getInt("Warning"):-1;atomicPulse=tag.contains("AtomicPulse")?tag.getInt("AtomicPulse"):-1;
-        struck.clear();for(var entry:tag.getList("Struck",net.minecraft.nbt.Tag.TAG_COMPOUND))if(((CompoundTag)entry).hasUUID("Player"))struck.add(((CompoundTag)entry).getUUID("Player"));
+        encounterId=tag.contains("Arena")?tag.getString("Arena"):kind.id; // @pre26
+        entityData.set(CENTER,tag.contains("ArenaCenter")?BlockPos.of(tag.getLong("ArenaCenter")):kind.center); // @pre26
+        entityData.set(DIRECT,tag.getBoolean("Direct"));entityData.set(AIM_X,tag.getFloat("AimX"));entityData.set(AIM_Z,tag.getFloat("AimZ"));lastWarning=tag.contains("Warning")?tag.getInt("Warning"):-1;atomicPulse=tag.contains("AtomicPulse")?tag.getInt("AtomicPulse"):-1; // @pre26
+        struck.clear();for(var entry:tag.getList("Struck",net.minecraft.nbt.Tag.TAG_COMPOUND))if(((CompoundTag)entry).hasUUID("Player"))struck.add(((CompoundTag)entry).getUUID("Player")); // @pre26
+        // @26 encounterId=tag.getStringOr("Arena",kind.id);
+        // @26 entityData.set(CENTER,BlockPos.of(tag.getLongOr("ArenaCenter",kind.center.asLong())));
+        // @26 entityData.set(DIRECT,tag.getBooleanOr("Direct",false));entityData.set(AIM_X,tag.getFloatOr("AimX",0f));entityData.set(AIM_Z,tag.getFloatOr("AimZ",0f));lastWarning=tag.getIntOr("Warning",-1);atomicPulse=tag.getIntOr("AtomicPulse",-1);
+        // @26 struck.clear();struck.addAll(tag.read("Struck",net.minecraft.core.UUIDUtil.CODEC.listOf()).orElse(List.of()));
     }
 }

@@ -1,6 +1,7 @@
 package com.forgottenisland.adventure;
 
-import com.mojang.serialization.Codec;
+import com.mojang.serialization.Codec; // @120
+// @neo import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.*;
@@ -15,10 +16,13 @@ import java.util.concurrent.*;
 
 /** Only writes the supplied protochunk, before lighting, saving and player edits. */
 public final class MountainGenerator extends ChunkGenerator {
-    public static final Codec<MountainGenerator> CODEC=BiomeSource.CODEC.fieldOf("biome_source")
-        .xmap(MountainGenerator::new,MountainGenerator::getBiomeSource).codec();
+    public static final Codec<MountainGenerator> CODEC=BiomeSource.CODEC.fieldOf("biome_source") // @120
+        .xmap(MountainGenerator::new,MountainGenerator::getBiomeSource).codec(); // @120
+    // @neo public static final MapCodec<MountainGenerator> CODEC=BiomeSource.CODEC.fieldOf("biome_source")
+        // @neo .xmap(MountainGenerator::new,MountainGenerator::getBiomeSource);
     public MountainGenerator(BiomeSource source){super(source);}
-    @Override protected Codec<MountainGenerator> codec(){return CODEC;}
+    @Override protected Codec<MountainGenerator> codec(){return CODEC;} // @120
+    // @neo @Override protected MapCodec<MountainGenerator> codec(){return CODEC;}
     @Override public int getSeaLevel(){return MountainTerrain.SEA+1;}
     @Override public int getGenDepth(){return 320;}
     @Override public int getMinY(){return 0;}
@@ -60,8 +64,12 @@ public final class MountainGenerator extends ChunkGenerator {
             return Blocks.STONE;
         }
     }
-    @Override public CompletableFuture<ChunkAccess> fillFromNoise(Executor executor,Blender blender,RandomState random,StructureManager structures,ChunkAccess chunk){
-        return CompletableFuture.supplyAsync(()->{
+    @Override public CompletableFuture<ChunkAccess> fillFromNoise(Executor executor,Blender blender,RandomState random,StructureManager structures,ChunkAccess chunk){ // @120
+    // @neo @Override public CompletableFuture<ChunkAccess> fillFromNoise(Blender blender,RandomState random,StructureManager structures,ChunkAccess chunk){ // @pre26
+        return CompletableFuture.supplyAsync(()->{ // @pre26
+    // @26 @Override public java.util.concurrent.CompletableFuture<ChunkAccess> buildTerrain(ChunkAccess chunk,
+            // @26 net.minecraft.world.level.levelgen.blending.Blender blender, RandomState random, StructureManager structures,
+            // @26 WorldGenRegion region, java.util.Set<net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>> possibleBiomes) {
             var pos=chunk.getPos();
             for(int x=0;x<16;x++)for(int z=0;z<16;z++){
                 var col=Column.at(pos.getMinBlockX()+x,pos.getMinBlockZ()+z);
@@ -69,13 +77,18 @@ public final class MountainGenerator extends ChunkGenerator {
                     Block block=col.block(y);
                     if(block!=Blocks.AIR)chunk.getSection(chunk.getSectionIndex(y)).setBlockState(x,y&15,z,block.defaultBlockState(),false);
                 }
-                if(col.cascade)chunk.markPosForPostprocessing(new BlockPos(pos.getMinBlockX()+x,col.top+1,pos.getMinBlockZ()+z));
+                if(col.cascade)chunk.markPosForPostprocessing(new BlockPos(pos.getMinBlockX()+x,col.top+1,pos.getMinBlockZ()+z)); // @pre26
+                // @26 if(col.cascade)chunk.markPosForPostProcessing(new BlockPos(pos.getMinBlockX()+x,col.top+1,pos.getMinBlockZ()+z));
             }
             Heightmap.primeHeightmaps(chunk,EnumSet.of(Heightmap.Types.WORLD_SURFACE_WG,Heightmap.Types.OCEAN_FLOOR_WG));
-            return chunk;
-        },executor);
+            return chunk; // @pre26
+        },executor); // @120
+        // @neo },net.minecraft.Util.backgroundExecutor()); // @pre26
+            // @26 buildSurface(region,structures,random,chunk);
+            // @26 return CompletableFuture.completedFuture(chunk);
     }
-    @Override public void buildSurface(WorldGenRegion region,StructureManager structures,RandomState random,ChunkAccess chunk){
+    @Override public void buildSurface(WorldGenRegion region,StructureManager structures,RandomState random,ChunkAccess chunk){ // @pre26
+    // @26 private void buildSurface(WorldGenRegion region,StructureManager structures,RandomState random,ChunkAccess chunk){
         var pos=chunk.getPos();
         // Place each verge light in its own chunk and leave the traversable center clear.
         if(IslandExpansion.settlementChunk(pos)){
@@ -83,8 +96,10 @@ public final class MountainGenerator extends ChunkGenerator {
                 var road=IslandLayout.path(x,z);
                 if(road.distance()<4||road.distance()>5.5||Math.floorMod(x+z,22)!=0||IslandLayout.market(x,z)||IslandLayout.coast(x,z)<60||IslandLayout.cavern(x,z)||IslandLayout.mountain(x,z)<35)continue;
                 int y=MountainTerrain.height(x,z);
-                for(int n=1;n<=3;n++)chunk.setBlockState(new BlockPos(x,y+n,z),Blocks.MOSSY_COBBLESTONE_WALL.defaultBlockState(),false);
-                chunk.setBlockState(new BlockPos(x,y+4,z),AdventureContent.PAROL.get().defaultBlockState(),false);
+                for(int n=1;n<=3;n++)chunk.setBlockState(new BlockPos(x,y+n,z),Blocks.MOSSY_COBBLESTONE_WALL.defaultBlockState(),false); // @pre26
+                chunk.setBlockState(new BlockPos(x,y+4,z),AdventureContent.PAROL.get().defaultBlockState(),false); // @pre26
+                // @26 for(int n=1;n<=3;n++)chunk.setBlockState(new BlockPos(x,y+n,z),Blocks.MOSSY_COBBLESTONE_WALL.defaultBlockState());
+                // @26 chunk.setBlockState(new BlockPos(x,y+4,z),AdventureContent.PAROL.get().defaultBlockState());
             }
         }
         int cellX=Math.floorDiv(pos.x,12),cellZ=Math.floorDiv(pos.z,12),bits=MountainTerrain.hash(cellX,cellZ);
@@ -94,9 +109,11 @@ public final class MountainGenerator extends ChunkGenerator {
                 for(int dx=-4;dx<=4;dx++)for(int dz=-1;dz<=1;dz++){
                     int base=MountainTerrain.height(cx+dx,cz+dz);
                     for(int by=base+1;by<=y+8;by++)if(Math.abs(dx)>=3||by>=y+7)
-                        chunk.setBlockState(new BlockPos(cx+dx,by,cz+dz),Blocks.MOSSY_STONE_BRICKS.defaultBlockState(),false);
+                        chunk.setBlockState(new BlockPos(cx+dx,by,cz+dz),Blocks.MOSSY_STONE_BRICKS.defaultBlockState(),false); // @pre26
+                        // @26 chunk.setBlockState(new BlockPos(cx+dx,by,cz+dz),Blocks.MOSSY_STONE_BRICKS.defaultBlockState());
                 }
-                chunk.setBlockState(new BlockPos(cx,y+6,cz),AdventureContent.PAROL.get().defaultBlockState(),false);
+                chunk.setBlockState(new BlockPos(cx,y+6,cz),AdventureContent.PAROL.get().defaultBlockState(),false); // @pre26
+                // @26 chunk.setBlockState(new BlockPos(cx,y+6,cz),AdventureContent.PAROL.get().defaultBlockState());
             }
         }
         for(int gx=(pos.getMinBlockX()-3)>>3;gx<=(pos.getMaxBlockX()+3)>>3;gx++)
@@ -115,12 +132,14 @@ public final class MountainGenerator extends ChunkGenerator {
                         if(!trunk&&(by<crown-2||distance+Math.max(0,by-crown)>4))continue;
                         var at=new BlockPos(bx,by,bz);
                         if(chunk.getBlockState(at).isAir())chunk.setBlockState(at,trunk?(y>125?Blocks.SPRUCE_LOG:Blocks.JUNGLE_LOG).defaultBlockState():
-                            (y>125?Blocks.SPRUCE_LEAVES:Blocks.JUNGLE_LEAVES).defaultBlockState().setValue(LeavesBlock.PERSISTENT,true),false);
+                            (y>125?Blocks.SPRUCE_LEAVES:Blocks.JUNGLE_LEAVES).defaultBlockState().setValue(LeavesBlock.PERSISTENT,true),false); // @pre26
+                            // @26 (y>125?Blocks.SPRUCE_LEAVES:Blocks.JUNGLE_LEAVES).defaultBlockState().setValue(LeavesBlock.PERSISTENT,true));
                     }
                 }
             }
     }
-    @Override public int getBaseHeight(int x,int z,Heightmap.Types type,LevelHeightAccessor level,RandomState state){
+    @Override public int getBaseHeight(int x,int z,Heightmap.Types type,LevelHeightAccessor level,RandomState state){ // @pre26
+    // @26 public int getBaseHeight(int x,int z,Heightmap.Types type,LevelHeightAccessor level,RandomState state){
         var c=Column.at(x,z);
         for(int y=Math.max(MountainTerrain.SEA,c.top+1);y>=0;y--)if(type.isOpaque().test(c.block(y).defaultBlockState()))return y+1;
         return 0;
@@ -128,9 +147,19 @@ public final class MountainGenerator extends ChunkGenerator {
     @Override public NoiseColumn getBaseColumn(int x,int z,LevelHeightAccessor level,RandomState state){
         var c=Column.at(x,z);var blocks=new BlockState[getGenDepth()];
         for(int y=0;y<blocks.length;y++)blocks[y]=c.block(y).defaultBlockState();
-        return new NoiseColumn(0,blocks);
+        return new NoiseColumn(0,blocks); // @pre26
+        // @26 var column = new NoiseColumn(0,blocks.length);
+        // @26 for (int i=0;i<blocks.length;i++) {
+            // @26 if (!blocks[i].getFluidState().isEmpty()) column.setFluid(i,blocks[i]);
+            // @26 else if (!blocks[i].isAir()) column.setSolid(i);
+        // @26 }
+        // @26 return column;
     }
-    @Override public void applyCarvers(WorldGenRegion region,long seed,RandomState random,BiomeManager biomes,StructureManager structures,ChunkAccess chunk,GenerationStep.Carving step){}
+    @Override public void applyCarvers(WorldGenRegion region,long seed,RandomState random,BiomeManager biomes,StructureManager structures,ChunkAccess chunk,GenerationStep.Carving step){} // @pre26
     @Override public void spawnOriginalMobs(WorldGenRegion region){}
-    @Override public void addDebugScreenInfo(List<String> lines,RandomState state,BlockPos pos){lines.add("Festival highlands · surface "+MountainTerrain.height(pos.getX(),pos.getZ()));}
+    @Override public void addDebugScreenInfo(List<String> lines,RandomState state,BlockPos pos){lines.add("Festival highlands · surface "+MountainTerrain.height(pos.getX(),pos.getZ()));} // @pre26
+    // @26 @Override public void addDebugScreenInfo(java.util.function.BiConsumer<String,String> out,RandomState state,BlockPos pos,
+            // @26 net.minecraft.world.level.levelgen.densityfunction.SamplerContext context) {
+        // @26 out.accept("Festival highlands",Integer.toString(MountainTerrain.height(pos.getX(),pos.getZ())));
+    // @26 }
 }
