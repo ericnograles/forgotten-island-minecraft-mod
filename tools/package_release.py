@@ -10,6 +10,8 @@ SOURCE_ROOTS = (
     ".gitattributes", ".gitignore", "LICENSE", "README.md", "build.gradle", "settings.gradle",
     "gradle.properties", "gradlew", "gradlew.bat", "gradle", "src",
     "assets-src", "tools", "docs", ".github/workflows", "targets.json",
+    "bedrock/build.py", "bedrock/package.json", "bedrock/package-lock.json", "bedrock/tsconfig.json",
+    "bedrock/README.md", "bedrock/scripts", "bedrock/test",
     "fabric/src", "fabric/build.gradle", "fabric/settings.gradle", "fabric/shared.gradle", "fabric/gradle.properties",
     "neoforge/src", "neoforge/gradle", "neoforge/gradlew", "neoforge/gradlew.bat",
     "neoforge/build.gradle", "neoforge/settings.gradle", "neoforge/shared.gradle", "neoforge/gradle.properties",

@@ -1,0 +1,16 @@
+{
+  "name": "forgotten-island-bedrock-preview",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "python3 build.py",
+    "test": "tsc --noEmit && node --test test/*.test.js",
+    "validate": "mct validate main --if build/*.mcaddon --offline --force -o build/reports/main && mct validate addon --if build/*.mcaddon --offline --force -o build/reports/addon"
+  },
+  "devDependencies": {
+    "@minecraft/creator-tools": "0.23.1",
+    "@minecraft/server": "2.1.0",
+    "@minecraft/vanilla-data": "1.21.100",
+    "typescript": "5.9.3"
+  }
+}

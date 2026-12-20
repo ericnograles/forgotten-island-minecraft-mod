@@ -37,6 +37,35 @@ jobs:
           .tools-venv/bin/python tools/validate_assets.py
           .tools-venv/bin/python tools/validate_adventure_assets.py
 
+  bedrock-preview:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Build, check Script API types, test interactions and validate both packs
+        working-directory: bedrock
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build
+          npm test
+          npm run validate
+          cd build
+          sha256sum --check SHA256SUMS.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: bedrock-preview
+          path: |
+            bedrock/build/*.mcaddon
+            bedrock/build/SHA256SUMS.txt
+          if-no-files-found: error
+
   build:
     needs: checks
     strategy:
@@ -85,8 +114,13 @@ jobs:
           elif [[ "$LOADER" == fabric ]]; then
             wrapper=(./gradlew -p fabric)
           fi
+          # RenderPearl skips the hosted runner's CPU Vulkan device by default.
+          if [[ "$TARGET" == neoforge-26.4.1 ]]; then
+            export JAVA_TOOL_OPTIONS=-Drenderpearl.vulkan.allowcpudevice=true
+          fi
           timeout 10m xvfb-run -a "${wrapper[@]}" --console=plain -PsmokeClient runClient 2>&1 | tee smoke.log
-          grep -F 'Forgotten Island client smoke passed' smoke.log
+          models=$(find src/main/resources/assets/forgottenisland/models/item -name '*.json' | wc -l)
+          grep -F "Forgotten Island client smoke passed for $models items" smoke.log
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
