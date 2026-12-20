@@ -18,7 +18,7 @@ ASSETS = RES / 'assets/forgottenisland'
 VERSION = [int(v) for v in json.loads((ROOT / 'targets.json').read_text())['version'].split('-')[0].split('.')]
 ENGINE = [1, 21, 100]
 FORMAT = '.'.join(map(str, ENGINE))
-API = json.loads((HERE / 'package.json').read_text())['devDependencies']['@minecraft/server']
+API = json.loads((HERE / 'package.json').read_text())['devDependencies']['@minecraft/server-legacy'].split('@')[-1]
 NAME = "Forgotten Island: Wild Companions"
 NS = "forgotten_island:"
 
@@ -190,8 +190,8 @@ def behavior(key, pet):
         seat = {'bakunawa': [0, 1.7, 0], 'sarimanok': [0, 1.5, 0], 'datu': [0, 2.6, -0.55]}[key]
         bond['minecraft:rideable'] = {'seat_count': 1, 'family_types': ['player'], 'controlling_seat': 0,
                                       'rider_can_interact': True, 'pull_in_entities': False,
-                                      'on_rider_enter_event': {'event': NS + 'mounted', 'target': 'self'},
-                                      'on_rider_exit_event': {'event': NS + 'dismounted', 'target': 'self'},
+                                      'on_rider_enter_event': NS + 'mounted',
+                                      'on_rider_exit_event': NS + 'dismounted',
                                       'seats': [{'position': seat}]}
     hostile = [{'filters': {'test': 'is_family', 'subject': 'other', 'value': 'monster'}}]
     groups = {NS + 'bonded': bond, NS + 'moving': active,
@@ -236,7 +236,7 @@ def item(key, title, icon, ingredients, lang, entity=None):
         'minecraft:item': {'description': {**desc, 'menu_category': {'category': 'equipment'}}, 'components': components}})
     emit(BP / f'recipes/{key}.json', {'format_version': '1.20.10',
          'minecraft:recipe_shapeless': {'description': desc, 'tags': ['crafting_table'],
-             'ingredients': [{'item': entry} for entry in ingredients], 'result': {'item': NS + key, 'count': 1}}})
+             'unlock': [{'item': ingredients[0]}], 'ingredients': [{'item': entry} for entry in ingredients], 'result': {'item': NS + key, 'count': 1}}})
 
 
 def archive(entries):
@@ -282,13 +282,17 @@ def build():
     emit(BP / 'scripts/roster.js', 'export const roster = ' + json.dumps(pets, ensure_ascii=False, indent=2) + ';\n')
     if not (BP / 'scripts/main.js').is_file():
         raise ValueError('Missing Bedrock Script API entry point')
-    target = OUT / ('forgotten-island-bedrock-' + '.'.join(map(str, VERSION)) + '-preview.mcaddon')
+    package(OUT, BP, RP, '.'.join(map(str, VERSION)) + '-preview')
+
+
+def package(folder, behavior_pack, resource_pack, version):
+    target = folder / ('forgotten-island-bedrock-' + version + '.mcaddon')
     packs = [(f'forgottenisland_{path.name}.mcpack', archive([(f.relative_to(path).as_posix(), f.read_bytes())
-              for f in path.rglob('*') if f.is_file()])) for path in (BP, RP)]
+              for f in path.rglob('*') if f.is_file()])) for path in (behavior_pack, resource_pack)]
     target.write_bytes(archive(packs))
     digest = hashlib.sha256(target.read_bytes()).hexdigest()
-    emit(OUT / 'SHA256SUMS.txt', f'{digest}  {target.name}\n')
-    print(f'{target.name} · {len(pets)} companions · SHA-256 {digest}')
+    emit(folder / 'SHA256SUMS.txt', f'{digest}  {target.name}\n')
+    print(f'{target.name} · SHA-256 {digest}')
 
 
 if __name__ == '__main__':

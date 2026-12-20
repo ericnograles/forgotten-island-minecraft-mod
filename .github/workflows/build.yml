@@ -56,7 +56,10 @@ jobs:
           npm run build
           npm test
           npm run validate
+          npm run validate:campaign
           cd build
+          sha256sum --check SHA256SUMS.txt
+          cd campaign
           sha256sum --check SHA256SUMS.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -64,6 +67,13 @@ jobs:
           path: |
             bedrock/build/*.mcaddon
             bedrock/build/SHA256SUMS.txt
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: bedrock-adventure
+          path: |
+            bedrock/build/campaign/*.mcaddon
+            bedrock/build/campaign/SHA256SUMS.txt
           if-no-files-found: error
 
   build:

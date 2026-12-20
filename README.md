@@ -16,7 +16,7 @@ The current build includes **thirteen creatures**: Bakunawa, Raww, Manang, Sarim
 
 ## Install
 
-**Bedrock Edition** has a separate [companion preview and installation guide](bedrock/README.md). Its `.mcaddon` includes the thirteen companions. The adventure campaign and boss encounters are currently available on Java Edition.
+**Bedrock Edition** has [two preview downloads and its own installation guide](bedrock/README.md). Choose Adventure for the four dimensions, both bosses, Moon Pursuit and all thirteen companions on Bedrock 26.70+. The companion-only preview supports Bedrock 1.21.100+.
 
 The 0.7.0 development build has four installable targets. [GitHub Releases](https://github.com/ericnograles/forgotten-island-minecraft-mod/releases) lists published versions. The 0.6.0 download above is for Forge 1.20.1 only.
 

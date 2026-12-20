@@ -75,9 +75,14 @@ export function interact(player, pet, tick, held, sneaking) {
     if (!tame) return;
     const message = /** @param {string} text */ (text) => player.onScreenDisplay.setActionBar(info.name + " · " + text);
     if (tame.isTamed && tame.tamedToPlayerId !== player.id) return message("Bonded to another player");
+    const age = pet.getDynamicProperty(prefix + "age");
+    if (typeof age === "number" && !held) return message("Growing · " + Math.ceil((1200 - age) / 60) + " min");
     if (held === info.gift) {
         const gifts = Number(pet.getDynamicProperty(prefix + "gifts") ?? 0);
-        if (tame.isTamed) {
+        if (tame.isTamed && typeof age === "number") {
+            pet.setDynamicProperty(prefix + "age", Math.min(1199, age + 120));
+            message("Growing faster");
+        } else if (tame.isTamed) {
             const health = pet.getComponent("health");
             if (!health || health.currentValue >= health.effectiveMax) return message("Full health");
             health.setCurrentValue(Math.min(health.effectiveMax, health.currentValue + 6));

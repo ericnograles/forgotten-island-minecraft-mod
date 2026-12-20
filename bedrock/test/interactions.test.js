@@ -41,7 +41,7 @@ test("both manifests, script entry point, version and reciprocal pack links", ()
         assert.deepEqual(a.dependencies[0], { uuid: b.header.uuid, version: b.header.version });
     }
     assert.equal(bp.modules[1].entry, "scripts/main.js");
-    assert.equal(bp.dependencies[1].version, JSON.parse(readFileSync("package.json")).devDependencies["@minecraft/server"]);
+    assert.equal(bp.dependencies[1].version, JSON.parse(readFileSync("package.json")).devDependencies["@minecraft/server-legacy"].split("@").pop());
     assert.equal(new Set([bp.header, rp.header, ...bp.modules, ...rp.modules].map(m => m.uuid)).size, 5);
     assert.equal(Object.keys(roster).length, 13);
     assert.equal(species("minecraft:wolf"), undefined);
